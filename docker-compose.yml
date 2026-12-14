@@ -1,0 +1,19 @@
+services:
+  otimiza-ai:
+    build: .
+    container_name: otimiza-ai
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    env_file:
+      - .env
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3000
+      - DB_PATH=/app/data/otimiza.db
+      - MASTER_PROFILE_PATH=/app/data/master_profile.json
+      - TARGETS_PATH=/app/data/targets.json
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./data:/app/data

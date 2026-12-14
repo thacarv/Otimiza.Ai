@@ -1,0 +1,28 @@
+{
+  "ats_boards": [
+    { "provider": "greenhouse", "token": "recursionpharmaceuticals", "company": "Recursion", "enabled": true },
+    { "provider": "greenhouse", "token": "ginkgobioworks", "company": "Ginkgo Bioworks", "enabled": true },
+    { "provider": "greenhouse", "token": "insitro", "company": "insitro", "enabled": true },
+    { "provider": "lever", "token": "tempus", "company": "Tempus", "enabled": false },
+    { "provider": "ashby", "token": "isomorphiclabs", "company": "Isomorphic Labs", "enabled": false }
+  ],
+  "remote_apis": {
+    "remotive": { "enabled": true, "search": "ai", "limit": 25 },
+    "himalayas": { "enabled": true, "limit": 25 }
+  },
+  "github_br": [
+    { "owner": "backend-br", "repo": "vagas", "enabled": true, "limit": 20 },
+    { "owner": "pydevbr", "repo": "vagas", "enabled": true, "limit": 20 }
+  ],
+  "prefilter": {
+    "include_keywords": [
+      "ai", "llm", "machine learning", "scientific", "bio", "bioinformatics",
+      "computational", "python", "typescript", "node", "backend", "engineer", "data"
+    ],
+    "exclude_keywords": [
+      "staff security", "principal ios", "android engineer", "salesforce", "sap", "cobol",
+      "sales representative", "account executive", "recruiter", "hr manager"
+    ],
+    "require_remote_or_br": false
+  }
+}

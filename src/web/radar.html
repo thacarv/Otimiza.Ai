@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Otimiza.Ai v2 — Radar Tinder de Vagas</title>
+  <link rel="shortcut icon" href="/assets/media/favicon-otimiza-ai.png" type="image/x-icon">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-900 text-slate-200 min-h-screen font-sans selection:bg-blue-500 selection:text-white">
+  <header class="bg-slate-950 border-b border-slate-800 px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="flex gap-1.5">
+        <span class="w-3 h-3 rounded-full bg-red-500"></span>
+        <span class="w-3 h-3 rounded-full bg-yellow-500"></span>
+        <span class="w-3 h-3 rounded-full bg-green-500"></span>
+      </div>
+      <span class="font-mono text-sm text-white font-bold">
+        <i class="fa-solid fa-radar text-blue-400 mr-1"></i> otimiza.ai/radar
+      </span>
+      <span id="ollamaBadge" class="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
+        ollama: checando...
+      </span>
+    </div>
+
+    <nav class="flex flex-wrap items-center gap-2 text-xs font-mono">
+      <button onclick="switchTab('radar')" id="tab-btn-radar" class="tab-btn px-3 py-1.5 rounded bg-blue-600 text-white">
+        <i class="fa-solid fa-fire mr-1"></i> Radar
+      </button>
+      <button onclick="switchTab('manual')" id="tab-btn-manual" class="tab-btn px-3 py-1.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700">
+        <i class="fa-solid fa-paste mr-1"></i> Colar Vaga
+      </button>
+      <button onclick="switchTab('matches')" id="tab-btn-matches" class="tab-btn px-3 py-1.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700">
+        <i class="fa-solid fa-heart mr-1"></i> Matches (<span id="statMatched">0</span>)
+      </button>
+      <button onclick="switchTab('profile')" id="tab-btn-profile" class="tab-btn px-3 py-1.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700">
+        <i class="fa-solid fa-user-pen mr-1"></i> Meu Perfil / Sobre Mim
+      </button>
+      <a href="/" class="px-3 py-1.5 rounded bg-slate-900 text-slate-400 hover:text-white border border-slate-700">
+        <i class="fa-solid fa-file-pdf mr-1"></i> Gerador v1
+      </a>
+    </nav>
+  </header>
+
+  <main class="max-w-5xl mx-auto p-6">
+    <!-- Barra de status e ações rápidas -->
+    <section class="bg-slate-800/80 border border-slate-700 rounded-xl p-4 mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex flex-wrap gap-4 text-xs font-mono text-slate-400">
+        <span>Pendentes: <b id="statPending" class="text-yellow-400">0</b></span>
+        <span>Na Fila (Triadas): <b id="statTriaged" class="text-blue-400">0</b></span>
+        <span>Passadas: <b id="statPassed" class="text-slate-300">0</b></span>
+        <span>Matches: <b id="statMatchedTop" class="text-emerald-400">0</b></span>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="btnCollect" onclick="runCollect()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-mono px-3 py-2 rounded border border-slate-600">
+          <i class="fa-solid fa-download mr-1"></i> Coletar Vagas
+        </button>
+        <button id="btnTriage" onclick="runTriage()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-mono px-3 py-2 rounded">
+          <i class="fa-solid fa-brain mr-1"></i> Triar Lote (Ollama)
+        </button>
+      </div>
+    </section>
+
+    <div id="toast" class="hidden mb-4 p-3 rounded-lg text-xs font-mono border"></div>
+
+    <!-- ABA 1: RADAR TINDER -->
+    <section id="tab-radar" class="tab-panel">
+      <div id="radarEmpty" class="hidden bg-slate-800 border border-slate-700 rounded-xl p-10 text-center">
+        <i class="fa-solid fa-inbox text-4xl text-slate-600 mb-3"></i>
+        <h2 class="text-lg font-bold text-white mb-2">Fila vazia por enquanto</h2>
+        <p class="text-sm text-slate-400 mb-6">Clique em <b>Coletar Vagas</b> ou adicione uma vaga na aba <b>Colar Vaga</b> para começar.</p>
+      </div>
+
+      <div id="radarCard" class="hidden bg-slate-800 border border-slate-700 rounded-xl overflow-hidden shadow-xl">
+        <div class="p-6 border-b border-slate-700 flex flex-wrap justify-between items-start gap-4">
+          <div>
+            <div class="flex items-center gap-2 text-xs font-mono text-slate-400 mb-1">
+              <span id="jobSource" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700"></span>
+              <span id="jobLocation"></span>
+              <span id="jobRemote" class="px-2 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800"></span>
+            </div>
+            <h1 id="jobTitle" class="text-2xl font-bold text-white"></h1>
+            <p id="jobCompany" class="text-blue-400 font-medium"></p>
+          </div>
+
+          <div class="text-right">
+            <div id="jobScoreBadge" class="inline-block text-2xl font-mono font-bold px-4 py-2 rounded-lg border"></div>
+            <div class="mt-2">
+              <a id="jobUrl" href="#" target="_blank" class="text-xs font-mono text-blue-400 hover:underline">
+                Abrir vaga original <i class="fa-solid fa-arrow-up-right-from-square ml-1"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-6 space-y-5">
+          <div id="triageSummaryBox" class="bg-slate-900/70 border border-slate-700 rounded-lg p-4">
+            <h3 class="text-xs font-mono uppercase text-slate-400 mb-1">Resumo da Triagem</h3>
+            <p id="jobSummary" class="text-sm text-slate-200 leading-relaxed"></p>
+            <p id="jobReasoning" class="text-xs text-slate-400 mt-2 italic"></p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-emerald-950/20 border border-emerald-900/50 rounded-lg p-4">
+              <h3 class="text-xs font-mono uppercase text-emerald-400 mb-2"><i class="fa-solid fa-check mr-1"></i> Pontos Fortes / Match</h3>
+              <ul id="jobMatchedSkills" class="text-xs text-slate-300 space-y-1 list-disc list-inside"></ul>
+            </div>
+            <div class="bg-amber-950/20 border border-amber-900/50 rounded-lg p-4">
+              <h3 class="text-xs font-mono uppercase text-amber-400 mb-2"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Gaps / Atenção</h3>
+              <ul id="jobGaps" class="text-xs text-slate-300 space-y-1 list-disc list-inside"></ul>
+            </div>
+          </div>
+
+          <details class="bg-slate-900/60 border border-slate-700 rounded-lg p-3">
+            <summary class="cursor-pointer text-xs font-mono text-slate-400 hover:text-white">Ver descrição completa da vaga</summary>
+            <pre id="jobDescription" class="mt-3 text-xs text-slate-300 whitespace-pre-wrap font-sans max-h-80 overflow-y-auto"></pre>
+          </details>
+        </div>
+
+        <!-- Controles Tinder -->
+        <div class="bg-slate-950/80 border-t border-slate-700 p-4 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-3 text-xs font-mono">
+            <label class="flex items-center gap-1.5 text-slate-400">
+              Idioma CV:
+              <select id="matchLanguage" class="bg-slate-900 border border-slate-700 text-white rounded px-2 py-1">
+                <option value="en">English (EN)</option>
+                <option value="pt">Português (PT)</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-1.5 text-slate-400">
+              Motor IA:
+              <select id="matchProvider" class="bg-slate-900 border border-slate-700 text-white rounded px-2 py-1">
+                <option value="ollama">Ollama Local</option>
+                <option value="gemini" id="optGemini">Gemini API (BYOK)</option>
+              </select>
+            </label>
+            <input id="passReason" type="text" placeholder="Motivo opcional ao passar..."
+              class="bg-slate-900 border border-slate-700 text-slate-200 rounded px-2.5 py-1 w-52">
+          </div>
+
+          <div class="flex items-center gap-3">
+            <button id="btnPass" onclick="passCurrentJob()" class="bg-red-950/60 hover:bg-red-900/70 text-red-300 border border-red-800 font-mono text-sm px-5 py-2.5 rounded-lg">
+              <i class="fa-solid fa-xmark mr-1"></i> Passar (←)
+            </button>
+            <button id="btnMatch" onclick="matchCurrentJob()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-sm px-6 py-2.5 rounded-lg shadow-lg">
+              <i class="fa-solid fa-heart mr-1"></i> Dar Match & Gerar CV (→)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: COLAR VAGA MANUAL -->
+    <section id="tab-manual" class="tab-panel hidden bg-slate-800 border border-slate-700 rounded-xl p-6 space-y-4">
+      <h2 class="text-lg font-bold text-white font-mono">>_ adicionar_vaga_manual</h2>
+      <p class="text-xs text-slate-400">Cole o link público da vaga ou copie/cole a descrição do LinkedIn/site para jogar na fila com triagem automática.</p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <input id="mUrl" type="url" placeholder="URL da vaga (opcional se colar o texto)" class="bg-slate-950 border border-slate-700 rounded p-2.5 text-sm text-white">
+        <input id="mCompany" type="text" placeholder="Empresa (opcional)" class="bg-slate-950 border border-slate-700 rounded p-2.5 text-sm text-white">
+        <input id="mTitle" type="text" placeholder="Título da vaga (opcional)" class="bg-slate-950 border border-slate-700 rounded p-2.5 text-sm text-white">
+        <input id="mLocation" type="text" placeholder="Local / Remoto (opcional)" class="bg-slate-950 border border-slate-700 rounded p-2.5 text-sm text-white">
+      </div>
+      <textarea id="mDescription" rows="8" placeholder="Cole aqui a descrição completa da vaga..." class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-white"></textarea>
+      <div class="flex items-center justify-between">
+        <label class="text-xs font-mono text-slate-300 flex items-center gap-2">
+          <input id="mRunTriage" type="checkbox" checked class="rounded"> Rodar triagem Ollama agora
+        </label>
+        <button id="btnManualSubmit" onclick="submitManualJob()" class="bg-blue-600 hover:bg-blue-500 text-white font-mono text-xs px-5 py-2.5 rounded-lg">
+          <i class="fa-solid fa-plus mr-1"></i> Adicionar à Fila
+        </button>
+      </div>
+    </section>
+
+    <!-- ABA 3: MATCHES -->
+    <section id="tab-matches" class="tab-panel hidden space-y-3">
+      <h2 class="text-lg font-bold text-white font-mono mb-3">>_ matches_e_curriculos</h2>
+      <div id="matchesList" class="space-y-3"></div>
+    </section>
+
+    <!-- ABA 4: MEU PERFIL / SOBRE MIM -->
+    <section id="tab-profile" class="tab-panel hidden bg-slate-800 border border-slate-700 rounded-xl p-6 space-y-6">
+      <div class="flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-white font-mono">>_ questionario_sobre_mim</h2>
+          <p class="text-xs text-slate-400">Essas respostas alimentam a IA na adaptação do currículo sem precisar inventar fatos. Salvo localmente em <code>data/master_profile.json</code>.</p>
+        </div>
+        <button onclick="saveAboutMe()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-xs px-4 py-2 rounded-lg">
+          <i class="fa-solid fa-floppy-disk mr-1"></i> Salvar Sobre Mim
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4">
+        <div>
+          <label class="block text-xs font-mono text-blue-300 mb-1">1. História profissional (career_story)</label>
+          <textarea id="qCareerStory" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-mono text-blue-300 mb-1">2. Principais conquistas e métricas reais — uma por linha (key_achievements)</label>
+          <textarea id="qAchievements" rows="4" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-mono text-blue-300 mb-1">3. Background científico / Mestrado / Domínio Bio (scientific_background)</label>
+          <textarea id="qScientific" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-mono text-blue-300 mb-1">4. Stack técnica e como você usa no dia a dia (tech_and_tools_context)</label>
+          <textarea id="qTechContext" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-mono text-blue-300 mb-1">5. Posicionamento desejado (target_positioning)</label>
+            <textarea id="qTargetPos" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-mono text-blue-300 mb-1">6. Restrições / O que evitar (avoid_or_constraints)</label>
+            <textarea id="qAvoid" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <details class="border-t border-slate-700 pt-4">
+        <summary class="cursor-pointer text-xs font-mono text-slate-400 hover:text-white">Editar JSON completo do master_profile.json (contato, experiências, projetos, formação)</summary>
+        <textarea id="rawProfileJson" rows="14" class="mt-3 w-full bg-slate-950 border border-slate-700 rounded p-3 font-mono text-xs text-emerald-300"></textarea>
+        <div class="mt-2 flex justify-end">
+          <button onclick="saveRawProfile()" class="bg-blue-600 hover:bg-blue-500 text-white font-mono text-xs px-4 py-2 rounded">
+            Salvar JSON Completo
+          </button>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <script>
+    let currentJob = null;
+    let currentProfile = null;
+    let geminiConfigured = false;
+    let isBusy = false;
+
+    function setCardBusy(busy) {
+      isBusy = busy;
+      const btnPass = document.getElementById('btnPass');
+      const btnMatch = document.getElementById('btnMatch');
+      if (btnPass) btnPass.disabled = busy;
+      if (btnMatch) btnMatch.disabled = busy;
+    }
+
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      const styles = {
+        info: 'bg-blue-950/60 border-blue-800 text-blue-200',
+        success: 'bg-emerald-950/60 border-emerald-800 text-emerald-200',
+        error: 'bg-red-950/60 border-red-800 text-red-200',
+      };
+      el.className = `mb-4 p-3 rounded-lg text-xs font-mono border ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function updateStats(stats) {
+      if (!stats) return;
+      document.getElementById('statPending').textContent = stats.pending ?? 0;
+      document.getElementById('statTriaged').textContent = stats.triaged ?? 0;
+      document.getElementById('statPassed').textContent = stats.passed ?? 0;
+      document.getElementById('statMatched').textContent = stats.matched ?? 0;
+      document.getElementById('statMatchedTop').textContent = stats.matched ?? 0;
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${name}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('bg-blue-600', 'text-white');
+        b.classList.add('bg-slate-800', 'text-slate-300');
+      });
+      const active = document.getElementById(`tab-btn-${name}`);
+      active.classList.remove('bg-slate-800', 'text-slate-300');
+      active.classList.add('bg-blue-600', 'text-white');
+
+      if (name === 'matches') loadMatches();
+      if (name === 'profile') loadProfile();
+    }
+
+    async function loadHealth() {
+      const res = await fetch('/api/health');
+      const data = await res.json();
+      updateStats(data.stats);
+      geminiConfigured = Boolean(data.gemini_configured);
+      const optGemini = document.getElementById('optGemini');
+      optGemini.disabled = !geminiConfigured;
+      optGemini.textContent = geminiConfigured ? 'Gemini API (BYOK)' : 'Gemini API (sem chave no .env)';
+
+      const badge = document.getElementById('ollamaBadge');
+      if (data.ollama?.ok) {
+        badge.className = 'text-xs font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800';
+        badge.textContent = `ollama: online (${data.ollama.models.length} modelos)`;
+      } else {
+        badge.className = 'text-xs font-mono px-2 py-0.5 rounded bg-red-950 text-red-300 border border-red-800';
+        badge.textContent = `ollama: offline (${data.ollama?.url || ''})`;
+      }
+    }
+
+    function renderList(elId, items, emptyText) {
+      const el = document.getElementById(elId);
+      el.innerHTML = '';
+      const list = items && items.length ? items : [emptyText];
+      for (const item of list) {
+        const li = document.createElement('li');
+        li.textContent = item;
+        el.appendChild(li);
+      }
+    }
+
+    async function loadNextJob() {
+      const res = await fetch('/api/jobs/next');
+      const data = await res.json();
+      updateStats(data.stats);
+      currentJob = data.job;
+
+      const emptyEl = document.getElementById('radarEmpty');
+      const cardEl = document.getElementById('radarCard');
+
+      if (!currentJob) {
+        cardEl.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      cardEl.classList.remove('hidden');
+
+      document.getElementById('jobSource').textContent = currentJob.source;
+      document.getElementById('jobLocation').textContent = currentJob.location || 'Local não informado';
+      document.getElementById('jobRemote').textContent = currentJob.remote_policy;
+      document.getElementById('jobTitle').textContent = currentJob.title;
+      document.getElementById('jobCompany').textContent = currentJob.company;
+      document.getElementById('jobDescription').textContent = currentJob.description;
+      document.getElementById('passReason').value = '';
+
+      const link = document.getElementById('jobUrl');
+      if (currentJob.url && currentJob.url.startsWith('http')) {
+        link.href = currentJob.url;
+        link.classList.remove('hidden');
+      } else {
+        link.classList.add('hidden');
+      }
+
+      const scoreBadge = document.getElementById('jobScoreBadge');
+      if (currentJob.triage_score !== null && currentJob.triage_score !== undefined) {
+        const s = currentJob.triage_score;
+        const color = s >= 75
+          ? 'bg-emerald-950 text-emerald-300 border-emerald-700'
+          : s >= 50
+            ? 'bg-amber-950 text-amber-300 border-amber-700'
+            : 'bg-red-950 text-red-300 border-red-700';
+        scoreBadge.className = `inline-block text-2xl font-mono font-bold px-4 py-2 rounded-lg border ${color}`;
+        scoreBadge.textContent = `${s}/100`;
+      } else {
+        scoreBadge.className = 'inline-block text-sm font-mono px-3 py-2 rounded-lg border bg-slate-900 text-slate-400 border-slate-700';
+        scoreBadge.textContent = 'Sem triagem';
+      }
+
+      document.getElementById('jobSummary').textContent =
+        currentJob.triage_summary_pt || 'Vaga ainda não passou pela triagem IA. Clique em "Triar Lote (Ollama)" ou avalie pela descrição abaixo.';
+      document.getElementById('jobReasoning').textContent = currentJob.triage_reasoning_pt || '';
+      renderList('jobMatchedSkills', currentJob.triage_matched_skills, 'Ainda não triada');
+      renderList('jobGaps', currentJob.triage_gaps, 'Nenhum gap identificado');
+
+      if (currentJob.triage_language === 'pt' || currentJob.triage_language === 'en') {
+        document.getElementById('matchLanguage').value = currentJob.triage_language;
+      }
+    }
+
+    async function runCollect() {
+      const btn = document.getElementById('btnCollect');
+      btn.disabled = true;
+      showToast('Coletando vagas das fontes configuradas em targets.json...');
+      try {
+        const res = await fetch('/api/collect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        updateStats(data.stats);
+        showToast(`Coleta concluída: ${data.summary.total_fetched} buscadas, ${data.summary.total_kept} passaram no pré-filtro, ${data.summary.total_inserted} novas salvas.`, 'success');
+        await loadNextJob();
+      } catch (err) {
+        showToast(`Erro na coleta: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function runTriage() {
+      const btn = document.getElementById('btnTriage');
+      btn.disabled = true;
+      showToast('Rodando triagem via Ollama (pode levar alguns segundos por vaga)...');
+      try {
+        const res = await fetch('/api/triage', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ limit: 10 }),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        updateStats(data.stats);
+        const errs = data.results.filter(r => r.error).length;
+        showToast(`Triagem finalizada: ${data.processed} vagas processadas (${errs} erro(s)).`, errs ? 'info' : 'success');
+        await loadNextJob();
+      } catch (err) {
+        showToast(`Erro na triagem: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function passCurrentJob() {
+      if (!currentJob || isBusy) return;
+      setCardBusy(true);
+      try {
+        const reason = document.getElementById('passReason').value;
+        const res = await fetch(`/api/jobs/${currentJob.id}/pass`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        await loadNextJob();
+      } catch (err) {
+        showToast(`Erro ao passar vaga: ${err.message}`, 'error');
+      } finally {
+        setCardBusy(false);
+      }
+    }
+
+    async function matchCurrentJob() {
+      if (!currentJob || isBusy) return;
+      const language = document.getElementById('matchLanguage').value;
+      const provider = document.getElementById('matchProvider').value;
+      setCardBusy(true);
+      showToast(`Adaptando currículo (${language.toUpperCase()} via ${provider})... aguarde.`);
+      try {
+        const res = await fetch(`/api/jobs/${currentJob.id}/match`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ language, provider }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        showToast(`Match salvo! Abrindo currículo adaptado (#${data.resume_id})...`, 'success');
+        window.open(data.preview_url, '_blank');
+        await loadNextJob();
+      } catch (err) {
+        showToast(`Erro ao adaptar currículo: ${err.message}`, 'error');
+      } finally {
+        setCardBusy(false);
+      }
+    }
+
+    async function submitManualJob() {
+      const btn = document.getElementById('btnManualSubmit');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/jobs/manual', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: document.getElementById('mUrl').value,
+            company: document.getElementById('mCompany').value,
+            title: document.getElementById('mTitle').value,
+            location: document.getElementById('mLocation').value,
+            description: document.getElementById('mDescription').value,
+            run_triage: document.getElementById('mRunTriage').checked,
+          }),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        updateStats(data.stats);
+        ['mUrl', 'mCompany', 'mTitle', 'mLocation', 'mDescription'].forEach(id => document.getElementById(id).value = '');
+        showToast(data.triage_error
+          ? `Vaga salva (#${data.job_id}), mas a triagem falhou: ${data.triage_error}`
+          : `Vaga adicionada à fila (#${data.job_id})!`, 'success');
+        switchTab('radar');
+        await loadNextJob();
+      } catch (err) {
+        showToast(`Erro: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function loadMatches() {
+      const res = await fetch('/api/matches');
+      const data = await res.json();
+      const container = document.getElementById('matchesList');
+      container.innerHTML = '';
+      if (!data.matches?.length) {
+        container.innerHTML = '<div class="bg-slate-800 border border-slate-700 rounded-xl p-6 text-sm text-slate-400">Nenhum match ainda.</div>';
+        return;
+      }
+      for (const m of data.matches) {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-wrap justify-between items-center gap-4';
+
+        const left = document.createElement('div');
+        const title = document.createElement('h3');
+        title.className = 'font-bold text-white';
+        title.textContent = `${m.title} — ${m.company}`;
+        const meta = document.createElement('p');
+        meta.className = 'text-xs font-mono text-slate-400';
+        meta.textContent = `${m.location || 'N/A'} • Score: ${m.triage_score ?? '-'} • ${m.latest_resume_lang || ''} (${m.latest_resume_provider || ''})`;
+        left.append(title, meta);
+
+        const right = document.createElement('div');
+        right.className = 'flex gap-2';
+        if (m.url && m.url.startsWith('http')) {
+          const orig = document.createElement('a');
+          orig.href = m.url;
+          orig.target = '_blank';
+          orig.className = 'bg-slate-700 hover:bg-slate-600 text-white text-xs font-mono px-3 py-1.5 rounded';
+          orig.textContent = 'Vaga Original';
+          right.appendChild(orig);
+        }
+        if (m.latest_resume_id) {
+          const openCv = document.createElement('a');
+          openCv.href = `/?resume_id=${m.latest_resume_id}`;
+          openCv.target = '_blank';
+          openCv.className = 'bg-blue-600 hover:bg-blue-500 text-white text-xs font-mono px-3 py-1.5 rounded';
+          openCv.textContent = 'Abrir Currículo / PDF';
+          right.appendChild(openCv);
+        }
+        card.append(left, right);
+        container.appendChild(card);
+      }
+    }
+
+    async function loadProfile() {
+      const res = await fetch('/api/profile');
+      const data = await res.json();
+      if (!data.ok) return showToast(data.error, 'error');
+      currentProfile = data.profile;
+      const a = currentProfile.about_me || {};
+      document.getElementById('qCareerStory').value = a.career_story || '';
+      document.getElementById('qAchievements').value = (a.key_achievements || []).join('\n');
+      document.getElementById('qScientific').value = a.scientific_background || '';
+      document.getElementById('qTechContext').value = a.tech_and_tools_context || '';
+      document.getElementById('qTargetPos').value = a.target_positioning || '';
+      document.getElementById('qAvoid').value = a.avoid_or_constraints || '';
+      document.getElementById('rawProfileJson').value = JSON.stringify(currentProfile, null, 2);
+    }
+
+    async function saveAboutMe() {
+      if (!currentProfile) await loadProfile();
+      const updated = {
+        ...currentProfile,
+        about_me: {
+          career_story: document.getElementById('qCareerStory').value.trim(),
+          key_achievements: document.getElementById('qAchievements').value.split('\n').map(s => s.trim()).filter(Boolean),
+          scientific_background: document.getElementById('qScientific').value.trim(),
+          tech_and_tools_context: document.getElementById('qTechContext').value.trim(),
+          target_positioning: document.getElementById('qTargetPos').value.trim(),
+          avoid_or_constraints: document.getElementById('qAvoid').value.trim(),
+        },
+      };
+      const res = await fetch('/api/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updated),
+      });
+      const data = await res.json();
+      if (!data.ok) return showToast(`Erro ao salvar: ${data.error}`, 'error');
+      currentProfile = data.profile;
+      document.getElementById('rawProfileJson').value = JSON.stringify(currentProfile, null, 2);
+      showToast('Questionário "Sobre Mim" salvo com sucesso!', 'success');
+    }
+
+    async function saveRawProfile() {
+      try {
+        const parsed = JSON.parse(document.getElementById('rawProfileJson').value);
+        const res = await fetch('/api/profile', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(parsed),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        currentProfile = data.profile;
+        await loadProfile();
+        showToast('master_profile.json salvo com sucesso!', 'success');
+      } catch (err) {
+        showToast(`JSON inválido ou erro ao salvar: ${err.message}`, 'error');
+      }
+    }
+
+    // Atalhos de teclado ← e → quando estiver na aba Radar fora de inputs
+    document.addEventListener('keydown', (e) => {
+      if (isBusy) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (document.getElementById('tab-radar').classList.contains('hidden')) return;
+      if (e.key === 'ArrowLeft') passCurrentJob();
+      if (e.key === 'ArrowRight') matchCurrentJob();
+    });
+
+    loadHealth();
+    loadNextJob();
+  </script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+{
+  "name": "Seu Nome Completo",
+  "title": "Scientific AI Engineer | TechBio & Software Engineering",
+  "contact": {
+    "location": "Belo Horizonte, MG - Brasil",
+    "phone": "+55 (31) 99999-9999",
+    "whatsapp": "+55 (31) 99999-9999",
+    "email": "seu.email@exemplo.com",
+    "linkedin": "linkedin.com/in/seu-usuario",
+    "github": "github.com/seu-usuario"
+  },
+  "objective": "Engenheiro de IA e Software com formação em Biologia Celular (Mestrado - UFMG), focado em construir soluções de IA aplicada, pipelines de dados e produtos digitais para TechBio e SaaS.",
+  "experience": [
+    {
+      "id": "exp_1",
+      "company": "Empresa Exemplo Tech",
+      "role": "AI & Software Engineer",
+      "period": "2023 - Presente",
+      "description": "Desenvolvimento de pipelines de IA e automações em produção com LLMs, APIs REST e bancos relacionais, reduzindo tempo de atendimento e aumentando confiabilidade operacional."
+    },
+    {
+      "id": "exp_2",
+      "company": "Universidade Federal de Minas Gerais (UFMG)",
+      "role": "Pesquisador em Biologia Celular e Análise de Dados",
+      "period": "2021 - 2023",
+      "description": "Condução de experimentos de biologia celular, análise quantitativa de imagens de microscopia de fluorescência e modelagem estatística de dados biológicos."
+    }
+  ],
+  "projects": [
+    {
+      "id": "proj_1",
+      "name": "Otimiza.Ai v2 — Radar de Vagas & Adaptador ATS",
+      "github": "https://github.com/seu-usuario/Otimiza.Ai",
+      "tech": ["TypeScript", "Node.js", "SQLite", "Ollama", "Gemini API"],
+      "description": "Plataforma local-first para triagem inteligente de vagas e adaptação controlada de currículos com validação determinística de fatos."
+    },
+    {
+      "id": "proj_2",
+      "name": "Analisador de Microscopia de Fluorescência",
+      "github": "https://github.com/seu-usuario/fluorescence-analyzer",
+      "tech": ["Python", "OpenCV", "NumPy", "PyTorch"],
+      "description": "Pipeline computacional para segmentação celular e quantificação automatizada de intensidade de fluorescência em imagens biológicas."
+    }
+  ],
+  "education": [
+    {
+      "id": "edu_1",
+      "institution": "Universidade Federal de Minas Gerais (UFMG)",
+      "degree": "Mestrado em Biologia Celular",
+      "period": "2021 - 2023"
+    },
+    {
+      "id": "edu_2",
+      "institution": "Universidade Exemplo",
+      "degree": "Bacharelado em Ciências Biológicas",
+      "period": "2016 - 2020"
+    }
+  ],
+  "technical_skills": {
+    "linguagens": ["TypeScript", "JavaScript", "Python", "SQL"],
+    "ia_e_dados": ["LLMs (Ollama, Gemini, OpenAI)", "RAG", "Prompt Engineering", "Pandas", "Análise Estatística"],
+    "engenharia_e_web": ["Node.js", "APIs REST", "SQLite", "PostgreSQL", "Docker", "Git"],
+    "dominio_cientifico": ["Biologia Celular", "Microscopia de Fluorescência", "Desenho Experimental"]
+  },
+  "languages": {
+    "Português": "Nativo",
+    "Inglês": "Avançado"
+  },
+  "additional_info": "Disponível para trabalho remoto (Brasil e Internacional).",
+  "about_me": {
+    "career_story": "Conte aqui sua história profissional com detalhes reais: como fez a transição entre pesquisa científica e engenharia de software/IA, o que construiu na prática e por que esse perfil híbrido gera valor.",
+    "key_achievements": [
+      "Liste conquistas reais com métricas aproximadas ou impacto concreto (sem exagerar).",
+      "Ex.: Estruturar agentes de IA em produção com foco em precisão, baixa latência e controle de custo."
+    ],
+    "scientific_background": "Descreva sua pesquisa no Mestrado (UFMG), técnicas de bancada/imagem/análise quantitativa e como isso ajuda em problemas de TechBio, Bioinformática ou IA científica.",
+    "tech_and_tools_context": "Detalhe o que você realmente domina no dia a dia (ex.: TypeScript, Node.js, Python, SQL, Ollama, RAG, integrações de API) e qual nível tem em cada item.",
+    "target_positioning": "Busco vagas de AI Engineer, Scientific AI Engineer, Bioinformatics/TechBio Software Engineer ou Full-Stack/Backend com foco em IA aplicada (remoto Brasil ou Internacional).",
+    "avoid_or_constraints": "Evitar vagas 100% presenciais fora da minha cidade, consultorias genéricas sem produto ou requisitos obrigatórios de tecnologias que nunca usei (ex.: C++ embarcado, SAP)."
+  }
+}

@@ -17,5 +17,13 @@ window.copyTemplate = () => {
     setTimeout(() => btn.innerText = "copy()", 2000);
 };
 
+// Exibe atalho para o Radar quando servido via HTTP(S)
+const radarLink = document.getElementById('radarLink');
+if (radarLink && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
+    radarLink.classList.remove('hidden');
+}
+
 // Start
-app.goToStep(1);
+if (!new URLSearchParams(window.location.search).get('resume_id')) {
+    app.goToStep(1);
+}

@@ -12,6 +12,42 @@ class ResumeApp {
 
     init() {
         console.log("Resume App Initialized");
+        this.loadFromResumeId();
+    }
+
+    async loadFromResumeId() {
+        const params = new URLSearchParams(window.location.search);
+        const resumeId = params.get('resume_id');
+        if (!resumeId) return;
+
+        try {
+            const res = await fetch(`/api/resumes/${encodeURIComponent(resumeId)}`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const payload = await res.json();
+            if (!payload.ok || !payload.resume) {
+                throw new Error(payload.error || 'Currículo não encontrado.');
+            }
+
+            this.selectedLang = payload.language === 'en' ? 'en' : 'pt';
+            this.renderer = new TemplateRenderer(this.selectedLang);
+            this.currentData = payload.resume;
+
+            const jsonInput = document.getElementById('jsonInput');
+            if (jsonInput) {
+                jsonInput.value = JSON.stringify(payload.resume, null, 2);
+            }
+
+            if (this.currentData.name) {
+                document.title = `${this.currentData.name}${payload.company ? ' - ' + payload.company : ''}`;
+            }
+
+            this.updatePreview();
+            this.goToStep(5);
+        } catch (err) {
+            console.error('Erro ao carregar currículo adaptado:', err);
+            alert(`Não foi possível carregar o currículo #${resumeId}. Voltando para o início.`);
+            this.goToStep(1);
+        }
     }
 
     setLanguage(lang) {
@@ -99,6 +135,9 @@ class ResumeApp {
         if (confirm(RESUME_CONFIG.i18n[this.selectedLang].resetConfirm)) {
             this.currentData = null;
             document.getElementById('jsonInput').value = "";
+            if (window.location.search.includes('resume_id=')) {
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
             this.goToStep(1);
         }
     }

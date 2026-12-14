@@ -1,0 +1,11 @@
+node_modules
+dist
+.git
+.env
+data/otimiza.db
+data/otimiza.db-wal
+data/otimiza.db-shm
+data/master_profile.json
+data/targets.json
+tests
+*.log
