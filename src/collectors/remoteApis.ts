@@ -87,3 +87,43 @@ export async function collectHimalayas(
     };
   });
 }
+
+export async function collectJobicy(
+  cfg: NonNullable<TargetsConfig["remote_apis"]["jobicy"]>
+): Promise<NormalizedJob[]> {
+  const params = new URLSearchParams();
+  params.set("count", String(cfg.count));
+  if (cfg.tag) params.set("tag", cfg.tag);
+
+  const url = `https://jobicy.com/api/jobs?${params.toString()}`;
+  const res = await fetch(url, {
+    headers: { Accept: "application/json", "User-Agent": "Otimiza.Ai/2.0" },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error(`Jobicy HTTP ${res.status}`);
+
+  const data = (await res.json()) as {
+    jobs?: Array<{
+      id: number | string;
+      url?: string;
+      jobTitle?: string;
+      companyName?: string;
+      jobGeo?: string;
+      jobExcerpt?: string;
+      jobDescription?: string;
+      pubDate?: string;
+    }>;
+  };
+
+  return (data.jobs || []).slice(0, cfg.count).map((j) => ({
+    external_id: String(j.id),
+    source: "jobicy",
+    company: j.companyName || "Jobicy Company",
+    title: j.jobTitle || "Sem título",
+    location: j.jobGeo || "Remote",
+    remote_policy: "remote",
+    url: j.url || "",
+    description: stripHtml(j.jobDescription || j.jobExcerpt || ""),
+    published_at: j.pubDate || null,
+  }));
+}

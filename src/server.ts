@@ -81,6 +81,7 @@ export function createApp(db: JobDatabase): Hono {
         adapt_gemini: config.geminiModel,
       },
       gemini_configured: Boolean(config.geminiApiKey),
+      serpapi_configured: Boolean(config.serpapiKey),
       stats: db.getStats(),
     });
   });
@@ -88,8 +89,13 @@ export function createApp(db: JobDatabase): Hono {
   // --- API: Coleta de Vagas ---
   app.post("/api/collect", async (c) => {
     try {
+      const body = (await c.req.json().catch(() => ({}))) as {
+        include_google_jobs?: boolean;
+      };
       const targets = loadTargetsConfig();
-      const summary = await runAllCollectors(db, targets);
+      const summary = await runAllCollectors(db, targets, {
+        includeGoogleJobs: body.include_google_jobs !== false,
+      });
       return c.json({ ok: true, summary, stats: db.getStats() });
     } catch (err) {
       return c.json(
@@ -97,6 +103,12 @@ export function createApp(db: JobDatabase): Hono {
         500
       );
     }
+  });
+
+  // --- API: Limpar fila antiga (pending + triaged), preservando matched/passed ---
+  app.post("/api/jobs/clear-queue", (c) => {
+    const removed = db.clearQueue();
+    return c.json({ ok: true, removed, stats: db.getStats() });
   });
 
   // --- API: Triagem em lote via Ollama ---

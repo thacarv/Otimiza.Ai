@@ -200,6 +200,7 @@ describe("Pré-filtro determinístico (word boundaries)", () => {
         include_keywords: ["ai"],
         exclude_keywords: ["sap"],
         require_remote_or_br: false,
+        block_foreign_only_remote: true,
       }
     );
     assert.equal(falseInclude, false);
@@ -220,9 +221,51 @@ describe("Pré-filtro determinístico (word boundaries)", () => {
         include_keywords: ["ai"],
         exclude_keywords: ["sap"],
         require_remote_or_br: true,
+        block_foreign_only_remote: true,
       }
     );
     assert.equal(validWithAsap, true);
+  });
+
+  it("bloqueia vagas remotas restritas aos EUA e permite Brasil/Worldwide", () => {
+    const prefilterCfg = {
+      include_keywords: ["ai"],
+      exclude_keywords: [],
+      require_remote_or_br: true,
+      block_foreign_only_remote: true,
+    };
+
+    const usOnly = passesPrefilter(
+      {
+        external_id: "3",
+        source: "jobicy",
+        company: "US Corp",
+        title: "AI Engineer (Remote: US Only)",
+        location: "USA",
+        remote_policy: "remote",
+        url: "https://example.com/3",
+        description: "Must be authorized to work in the United States.",
+        published_at: null,
+      },
+      prefilterCfg
+    );
+    assert.equal(usOnly, false);
+
+    const brJob = passesPrefilter(
+      {
+        external_id: "4",
+        source: "greenhouse:quintoandar",
+        company: "QuintoAndar",
+        title: "AI Engineer",
+        location: "São Paulo, Brasil",
+        remote_policy: "hybrid",
+        url: "https://example.com/4",
+        description: "Vaga de AI Engineer no Brasil.",
+        published_at: null,
+      },
+      prefilterCfg
+    );
+    assert.equal(brJob, true);
   });
 });
 
@@ -337,6 +380,32 @@ describe("SQLite JobDatabase e rotas Hono", () => {
     const emptyRes = await app.request("/api/jobs/next");
     const emptyJson = (await emptyRes.json()) as { job: unknown };
     assert.equal(emptyJson.job, null);
+
+    // clear-queue remove pendentes/triadas mas preserva passed/matched
+    db.upsertJob({
+      external_id: "a3",
+      source: "remotive",
+      company: "Another",
+      title: "Backend Engineer",
+      location: "Worldwide",
+      remote_policy: "remote",
+      url: "https://jobs.example.com/999",
+      description: "Pending job",
+      published_at: null,
+    });
+    const clearRes = await app.request("/api/jobs/clear-queue", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    assert.equal(clearRes.status, 200);
+    const clearJson = (await clearRes.json()) as {
+      removed: number;
+      stats: { pending: number; passed: number };
+    };
+    assert.equal(clearJson.removed, 1);
+    assert.equal(clearJson.stats.pending, 0);
+    assert.equal(clearJson.stats.passed, 1);
 
     db.close();
   });

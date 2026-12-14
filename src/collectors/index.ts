@@ -1,9 +1,11 @@
+import { config } from "../config.js";
 import { JobDatabase } from "../db.js";
 import { NormalizedJob, TargetsConfig } from "../types.js";
 import { collectAtsBoard } from "./atsBoards.js";
 import { collectGithubRepo } from "./githubBr.js";
+import { collectGoogleJobsQuery } from "./googleJobs.js";
 import { passesPrefilter } from "./prefilter.js";
-import { collectHimalayas, collectRemotive } from "./remoteApis.js";
+import { collectHimalayas, collectJobicy, collectRemotive } from "./remoteApis.js";
 
 export interface CollectionSourceReport {
   source: string;
@@ -17,12 +19,14 @@ export interface CollectionSummary {
   total_fetched: number;
   total_kept: number;
   total_inserted: number;
+  google_jobs_queries_used: number;
   sources: CollectionSourceReport[];
 }
 
 export async function runAllCollectors(
   db: JobDatabase,
-  targets: TargetsConfig
+  targets: TargetsConfig,
+  options: { includeGoogleJobs?: boolean } = {}
 ): Promise<CollectionSummary> {
   const tasks: Array<{ name: string; run: () => Promise<NormalizedJob[]> }> = [];
 
@@ -44,12 +48,34 @@ export async function runAllCollectors(
     tasks.push({ name: "himalayas", run: () => collectHimalayas(cfg) });
   }
 
+  if (targets.remote_apis.jobicy?.enabled) {
+    const cfg = targets.remote_apis.jobicy;
+    tasks.push({ name: "jobicy", run: () => collectJobicy(cfg) });
+  }
+
   for (const repo of targets.github_br) {
     if (!repo.enabled) continue;
     tasks.push({
       name: `github:${repo.owner}/${repo.repo}`,
       run: () => collectGithubRepo(repo),
     });
+  }
+
+  let googleQueriesUsed = 0;
+  const shouldRunGoogle =
+    options.includeGoogleJobs !== false &&
+    targets.google_jobs.enabled &&
+    Boolean(config.serpapiKey);
+
+  if (shouldRunGoogle) {
+    for (const q of targets.google_jobs.queries) {
+      if (!q.enabled) continue;
+      googleQueriesUsed += 1;
+      tasks.push({
+        name: `google_jobs:${q.gl}:${q.q.slice(0, 28)}`,
+        run: () => collectGoogleJobsQuery(q),
+      });
+    }
   }
 
   const settled = await Promise.allSettled(
@@ -60,6 +86,7 @@ export async function runAllCollectors(
     total_fetched: 0,
     total_kept: 0,
     total_inserted: 0,
+    google_jobs_queries_used: googleQueriesUsed,
     sources: [],
   };
 

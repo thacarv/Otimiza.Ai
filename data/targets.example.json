@@ -1,28 +1,48 @@
 {
   "ats_boards": [
+    { "provider": "greenhouse", "token": "quintoandar", "company": "QuintoAndar", "enabled": true },
+    { "provider": "greenhouse", "token": "gympass", "company": "Wellhub (Gympass)", "enabled": true },
+    { "provider": "greenhouse", "token": "vtex", "company": "VTEX", "enabled": true },
+    { "provider": "greenhouse", "token": "brex", "company": "Brex", "enabled": true },
+    { "provider": "greenhouse", "token": "gitlab", "company": "GitLab", "enabled": true },
+    { "provider": "ashby", "token": "n8n", "company": "n8n", "enabled": true },
     { "provider": "greenhouse", "token": "recursionpharmaceuticals", "company": "Recursion", "enabled": true },
     { "provider": "greenhouse", "token": "ginkgobioworks", "company": "Ginkgo Bioworks", "enabled": true },
-    { "provider": "greenhouse", "token": "insitro", "company": "insitro", "enabled": true },
-    { "provider": "lever", "token": "tempus", "company": "Tempus", "enabled": false },
-    { "provider": "ashby", "token": "isomorphiclabs", "company": "Isomorphic Labs", "enabled": false }
+    { "provider": "greenhouse", "token": "insitro", "company": "insitro", "enabled": true }
   ],
   "remote_apis": {
     "remotive": { "enabled": true, "search": "ai", "limit": 25 },
-    "himalayas": { "enabled": true, "limit": 25 }
+    "himalayas": { "enabled": true, "limit": 25 },
+    "jobicy": { "enabled": true, "count": 25 }
   },
   "github_br": [
     { "owner": "backend-br", "repo": "vagas", "enabled": true, "limit": 20 },
-    { "owner": "pydevbr", "repo": "vagas", "enabled": true, "limit": 20 }
+    { "owner": "pydevbr", "repo": "vagas", "enabled": true, "limit": 20 },
+    { "owner": "frontendbr", "repo": "vagas", "enabled": true, "limit": 20 },
+    { "owner": "react-brasil", "repo": "vagas", "enabled": true, "limit": 20 }
   ],
+  "google_jobs": {
+    "enabled": true,
+    "queries": [
+      { "q": "AI Engineer OR Engenheiro de IA remoto", "location": "Brazil", "gl": "br", "hl": "pt", "enabled": true },
+      { "q": "Desenvolvedor Full Stack Flutter TypeScript remoto", "location": "Brazil", "gl": "br", "hl": "pt", "enabled": true },
+      { "q": "Bioinformatics OR Computational Biology remote", "gl": "us", "hl": "en", "enabled": true }
+    ]
+  },
   "prefilter": {
     "include_keywords": [
       "ai", "llm", "machine learning", "scientific", "bio", "bioinformatics",
-      "computational", "python", "typescript", "node", "backend", "engineer", "data"
+      "computational", "python", "typescript", "javascript", "node", "flutter", "dart",
+      "react", "full stack", "fullstack", "backend", "software", "engineer", "desenvolvedor", "data"
     ],
     "exclude_keywords": [
+      "don't see what you're looking for", "general application", "talent community",
+      "ph.d. required", "phd required", "doctorate required",
+      "us citizens only", "security clearance", "must be authorized to work in the united states",
       "staff security", "principal ios", "android engineer", "salesforce", "sap", "cobol",
       "sales representative", "account executive", "recruiter", "hr manager"
     ],
-    "require_remote_or_br": false
+    "require_remote_or_br": true,
+    "block_foreign_only_remote": true
   }
 }

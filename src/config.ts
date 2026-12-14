@@ -41,6 +41,7 @@ export const config = {
   geminiModel: process.env.GEMINI_MODEL || "gemini-2.5-flash",
   geminiTimeoutMs: Number(process.env.GEMINI_TIMEOUT_MS || 90000),
   githubToken: (process.env.GITHUB_TOKEN || "").trim(),
+  serpapiKey: (process.env.SERPAPI_KEY || "").trim(),
 };
 
 function ensureFileFromExample(targetPath: string, examplePath: string): void {

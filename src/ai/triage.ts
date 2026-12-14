@@ -60,7 +60,10 @@ Regras:
    - "matched_skills": lista curta (máx. 6 itens) de requisitos da vaga que o candidato atende
    - "gaps": lista curta (máx. 6 itens) de requisitos ou lacunas que o candidato NÃO possui ou precisa destacar
    - "reasoning_pt": justificativa curta (1 frase) para a nota atribuída
-2. Seja rigoroso e realista: penalize vagas que exigem tecnologias que o candidato não possui, violações das restrições listadas ou senioridade muito incompatível com as "Senioridades desejadas" (quando informadas).
+2. Seja rigoroso e realista:
+   - Se a vaga exigir **Ph.D. / Doutorado obrigatório** e o candidato não possuir Ph.D. na formação listada, reduza o score para **no máximo 40** e cite 'Exige PhD' em "gaps".
+   - Se a vaga exigir trabalho **presencial fora da cidade/país do candidato** ou autorização/residência local em outro país (ex.: US-only, EU-only) sem opção remota do Brasil, reduza o score para **no máximo 25** e cite 'Restrição geográfica' em "gaps".
+   - Penalize vagas que exigem tecnologias obrigatórias que o candidato não possui, violações das restrições listadas ou senioridade incompatível com as "Senioridades desejadas" (quando informadas).
 3. Nunca invente informações fora do texto fornecido.`;
 
 export async function triageJob(job: JobRow, profile: MasterProfile): Promise<TriageResult> {

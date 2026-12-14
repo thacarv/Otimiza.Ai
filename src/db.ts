@@ -360,6 +360,13 @@ export class JobDatabase {
     }>;
   }
 
+  clearQueue(): number {
+    const info = this.db
+      .prepare("DELETE FROM jobs WHERE status IN ('pending', 'triaged')")
+      .run();
+    return Number(info.changes);
+  }
+
   getStats(): {
     pending: number;
     triaged: number;

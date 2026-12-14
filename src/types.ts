@@ -203,6 +203,13 @@ export const TargetsConfigSchema = z.object({
           limit: z.number().int().positive().default(25),
         })
         .optional(),
+      jobicy: z
+        .object({
+          enabled: z.boolean().default(true),
+          count: z.number().int().min(1).max(50).default(25),
+          tag: z.string().optional(),
+        })
+        .optional(),
     })
     .default({}),
   github_br: z
@@ -215,11 +222,28 @@ export const TargetsConfigSchema = z.object({
       })
     )
     .default([]),
+  google_jobs: z
+    .object({
+      enabled: z.boolean().default(true),
+      queries: z
+        .array(
+          z.object({
+            q: z.string().min(1),
+            location: z.string().optional(),
+            gl: z.string().default("br"),
+            hl: z.string().default("pt"),
+            enabled: z.boolean().default(true),
+          })
+        )
+        .default([]),
+    })
+    .default({ enabled: true, queries: [] }),
   prefilter: z
     .object({
       include_keywords: z.array(z.string()).default([]),
       exclude_keywords: z.array(z.string()).default([]),
-      require_remote_or_br: z.boolean().default(false),
+      require_remote_or_br: z.boolean().default(true),
+      block_foreign_only_remote: z.boolean().default(true),
     })
     .default({}),
 });
