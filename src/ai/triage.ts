@@ -18,6 +18,12 @@ function buildCompactProfileForTriage(profile: MasterProfile): string {
     `Experiências: ${roles}`,
     `Skills: ${skills}`,
     `Idiomas: ${Object.entries(profile.languages).map(([k, v]) => `${k}: ${v}`).join(", ")}`,
+    profile.about_me.domain_expertise
+      ? `Áreas de domínio: ${profile.about_me.domain_expertise}`
+      : "",
+    profile.about_me.tools_and_methods
+      ? `Ferramentas e métodos: ${profile.about_me.tools_and_methods}`
+      : "",
     profile.about_me.target_positioning
       ? `Posicionamento desejado: ${profile.about_me.target_positioning}`
       : "",
@@ -29,7 +35,7 @@ function buildCompactProfileForTriage(profile: MasterProfile): string {
     .join("\n");
 }
 
-const TRIAGE_SYSTEM_PROMPT = `Você é um recrutador técnico especializado em TechBio, AI Engineering e Software Engineering.
+const TRIAGE_SYSTEM_PROMPT = `Você é um recrutador sênior especializado em avaliação de aderência profissional entre candidatos e vagas de qualquer área (tecnologia, engenharia, produto, dados, pesquisa, negócios e afins).
 Avalie a aderência entre o perfil resumido do candidato e a vaga informada.
 
 Regras:

@@ -192,29 +192,33 @@
 
       <div class="grid grid-cols-1 gap-4">
         <div>
-          <label class="block text-xs font-mono text-blue-300 mb-1">1. História profissional (career_story)</label>
-          <textarea id="qCareerStory" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
+          <label class="block text-xs font-mono text-blue-300 mb-1">1. História e trajetória profissional (career_story)</label>
+          <textarea id="qCareerStory" rows="3" placeholder="Ex.: Como começou sua carreira, experiências marcantes e o que diferencia seu trabalho hoje..." class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
         </div>
         <div>
-          <label class="block text-xs font-mono text-blue-300 mb-1">2. Principais conquistas e métricas reais — uma por linha (key_achievements)</label>
-          <textarea id="qAchievements" rows="4" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
+          <label class="block text-xs font-mono text-blue-300 mb-1">2. Principais conquistas, entregas e métricas reais — uma por linha (key_achievements)</label>
+          <textarea id="qAchievements" rows="4" placeholder="Ex.: Reduzi o tempo de fechamento mensal em 30%&#10;Estruturei o fluxo de onboarding de 150 clientes..." class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
         </div>
         <div>
-          <label class="block text-xs font-mono text-blue-300 mb-1">3. Background científico / Mestrado / Domínio Bio (scientific_background)</label>
-          <textarea id="qScientific" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
+          <label class="block text-xs font-mono text-blue-300 mb-1">3. Áreas de domínio, setores ou especialidades (domain_expertise)</label>
+          <textarea id="qDomainExpertise" rows="3" placeholder="Ex.: Mercado financeiro, SaaS B2B, saúde, e-commerce, educação, pesquisa acadêmica, logística..." class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
         </div>
         <div>
-          <label class="block text-xs font-mono text-blue-300 mb-1">4. Stack técnica e como você usa no dia a dia (tech_and_tools_context)</label>
-          <textarea id="qTechContext" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
+          <label class="block text-xs font-mono text-blue-300 mb-1">4. Ferramentas, tecnologias e métodos que você usa na prática (tools_and_methods)</label>
+          <textarea id="qToolsMethods" rows="3" placeholder="Ex.: Excel avançado, SQL, Python, Figma, CRM, Scrum, atendimento consultivo... diga o que domina de fato." class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-mono text-blue-300 mb-1">5. Liderança, comunicação e perfil comportamental (soft_skills_and_leadership)</label>
+          <textarea id="qSoftSkills" rows="2" placeholder="Ex.: Experiência treinando colegas, interface direta com clientes/diretoria, autonomia em trabalho remoto..." class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-mono text-blue-300 mb-1">5. Posicionamento desejado (target_positioning)</label>
-            <textarea id="qTargetPos" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
+            <label class="block text-xs font-mono text-blue-300 mb-1">6. Cargos e formato desejados (target_positioning)</label>
+            <textarea id="qTargetPos" rows="3" placeholder="Ex.: Analista Sênior, Product Manager, Tech Lead — remoto Brasil ou internacional..." class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
           </div>
           <div>
-            <label class="block text-xs font-mono text-blue-300 mb-1">6. Restrições / O que evitar (avoid_or_constraints)</label>
-            <textarea id="qAvoid" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
+            <label class="block text-xs font-mono text-blue-300 mb-1">7. Restrições / O que evitar (avoid_or_constraints)</label>
+            <textarea id="qAvoid" rows="3" placeholder="Ex.: Vagas 100% presenciais fora da minha cidade, tecnologias que não domino..." class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
           </div>
         </div>
       </div>
@@ -545,8 +549,9 @@
       const a = currentProfile.about_me || {};
       document.getElementById('qCareerStory').value = a.career_story || '';
       document.getElementById('qAchievements').value = (a.key_achievements || []).join('\n');
-      document.getElementById('qScientific').value = a.scientific_background || '';
-      document.getElementById('qTechContext').value = a.tech_and_tools_context || '';
+      document.getElementById('qDomainExpertise').value = a.domain_expertise || a.scientific_background || '';
+      document.getElementById('qToolsMethods').value = a.tools_and_methods || a.tech_and_tools_context || '';
+      document.getElementById('qSoftSkills').value = a.soft_skills_and_leadership || '';
       document.getElementById('qTargetPos').value = a.target_positioning || '';
       document.getElementById('qAvoid').value = a.avoid_or_constraints || '';
       document.getElementById('rawProfileJson').value = JSON.stringify(currentProfile, null, 2);
@@ -559,8 +564,9 @@
         about_me: {
           career_story: document.getElementById('qCareerStory').value.trim(),
           key_achievements: document.getElementById('qAchievements').value.split('\n').map(s => s.trim()).filter(Boolean),
-          scientific_background: document.getElementById('qScientific').value.trim(),
-          tech_and_tools_context: document.getElementById('qTechContext').value.trim(),
+          domain_expertise: document.getElementById('qDomainExpertise').value.trim(),
+          tools_and_methods: document.getElementById('qToolsMethods').value.trim(),
+          soft_skills_and_leadership: document.getElementById('qSoftSkills').value.trim(),
           target_positioning: document.getElementById('qTargetPos').value.trim(),
           avoid_or_constraints: document.getElementById('qAvoid').value.trim(),
         },

@@ -1,81 +1,66 @@
 {
   "name": "Seu Nome Completo",
-  "title": "Scientific AI Engineer | TechBio & Software Engineering",
+  "title": "Seu Cargo ou Posicionamento Principal (ex.: Desenvolvedor Full-Stack | Dados & IA)",
   "contact": {
-    "location": "Belo Horizonte, MG - Brasil",
-    "phone": "+55 (31) 99999-9999",
-    "whatsapp": "+55 (31) 99999-9999",
+    "location": "Cidade, UF - País",
+    "phone": "+55 (11) 99999-9999",
+    "whatsapp": "+55 (11) 99999-9999",
     "email": "seu.email@exemplo.com",
     "linkedin": "linkedin.com/in/seu-usuario",
     "github": "github.com/seu-usuario"
   },
-  "objective": "Engenheiro de IA e Software com formação em Biologia Celular (Mestrado - UFMG), focado em construir soluções de IA aplicada, pipelines de dados e produtos digitais para TechBio e SaaS.",
+  "objective": "Resumo curto e direto do seu objetivo profissional e do valor que você entrega.",
   "experience": [
     {
       "id": "exp_1",
-      "company": "Empresa Exemplo Tech",
-      "role": "AI & Software Engineer",
+      "company": "Empresa Atual ou Mais Recente",
+      "role": "Seu Cargo",
       "period": "2023 - Presente",
-      "description": "Desenvolvimento de pipelines de IA e automações em produção com LLMs, APIs REST e bancos relacionais, reduzindo tempo de atendimento e aumentando confiabilidade operacional."
+      "description": "Principais responsabilidades, entregas e resultados mensuráveis alcançados nessa função."
     },
     {
       "id": "exp_2",
-      "company": "Universidade Federal de Minas Gerais (UFMG)",
-      "role": "Pesquisador em Biologia Celular e Análise de Dados",
-      "period": "2021 - 2023",
-      "description": "Condução de experimentos de biologia celular, análise quantitativa de imagens de microscopia de fluorescência e modelagem estatística de dados biológicos."
+      "company": "Empresa ou Instituição Anterior",
+      "role": "Cargo Anterior",
+      "period": "2020 - 2023",
+      "description": "Contexto da atuação, projetos entregues e impacto gerado para a equipe ou clientes."
     }
   ],
   "projects": [
     {
       "id": "proj_1",
-      "name": "Otimiza.Ai v2 — Radar de Vagas & Adaptador ATS",
-      "github": "https://github.com/seu-usuario/Otimiza.Ai",
-      "tech": ["TypeScript", "Node.js", "SQLite", "Ollama", "Gemini API"],
-      "description": "Plataforma local-first para triagem inteligente de vagas e adaptação controlada de currículos com validação determinística de fatos."
-    },
-    {
-      "id": "proj_2",
-      "name": "Analisador de Microscopia de Fluorescência",
-      "github": "https://github.com/seu-usuario/fluorescence-analyzer",
-      "tech": ["Python", "OpenCV", "NumPy", "PyTorch"],
-      "description": "Pipeline computacional para segmentação celular e quantificação automatizada de intensidade de fluorescência em imagens biológicas."
+      "name": "Nome do Projeto de Destaque",
+      "github": "https://github.com/seu-usuario/projeto-exemplo",
+      "tech": ["Ferramenta 1", "Ferramenta 2", "Ferramenta 3"],
+      "description": "O que o projeto resolve, como foi construído e qual resultado trouxe."
     }
   ],
   "education": [
     {
       "id": "edu_1",
-      "institution": "Universidade Federal de Minas Gerais (UFMG)",
-      "degree": "Mestrado em Biologia Celular",
-      "period": "2021 - 2023"
-    },
-    {
-      "id": "edu_2",
-      "institution": "Universidade Exemplo",
-      "degree": "Bacharelado em Ciências Biológicas",
+      "institution": "Universidade ou Instituição",
+      "degree": "Curso / Formação",
       "period": "2016 - 2020"
     }
   ],
   "technical_skills": {
-    "linguagens": ["TypeScript", "JavaScript", "Python", "SQL"],
-    "ia_e_dados": ["LLMs (Ollama, Gemini, OpenAI)", "RAG", "Prompt Engineering", "Pandas", "Análise Estatística"],
-    "engenharia_e_web": ["Node.js", "APIs REST", "SQLite", "PostgreSQL", "Docker", "Git"],
-    "dominio_cientifico": ["Biologia Celular", "Microscopia de Fluorescência", "Desenho Experimental"]
+    "habilidades_principais": ["Skill 1", "Skill 2", "Skill 3"],
+    "ferramentas_e_metodos": ["Ferramenta A", "Ferramenta B", "Metodologia C"]
   },
   "languages": {
     "Português": "Nativo",
-    "Inglês": "Avançado"
+    "Inglês": "Intermediário / Avançado"
   },
-  "additional_info": "Disponível para trabalho remoto (Brasil e Internacional).",
+  "additional_info": "Disponibilidade para trabalho remoto, híbrido ou presencial.",
   "about_me": {
-    "career_story": "Conte aqui sua história profissional com detalhes reais: como fez a transição entre pesquisa científica e engenharia de software/IA, o que construiu na prática e por que esse perfil híbrido gera valor.",
+    "career_story": "Conte sua trajetória com suas palavras: como começou, por quais áreas passou, o que aprendeu na prática e o que diferencia o seu perfil hoje.",
     "key_achievements": [
-      "Liste conquistas reais com métricas aproximadas ou impacto concreto (sem exagerar).",
-      "Ex.: Estruturar agentes de IA em produção com foco em precisão, baixa latência e controle de custo."
+      "Liste conquistas reais com contexto ou números aproximados (ex.: reduzi retrabalho em X%, liderei entrega de Y, melhorei métrica Z)."
     ],
-    "scientific_background": "Descreva sua pesquisa no Mestrado (UFMG), técnicas de bancada/imagem/análise quantitativa e como isso ajuda em problemas de TechBio, Bioinformática ou IA científica.",
-    "tech_and_tools_context": "Detalhe o que você realmente domina no dia a dia (ex.: TypeScript, Node.js, Python, SQL, Ollama, RAG, integrações de API) e qual nível tem em cada item.",
-    "target_positioning": "Busco vagas de AI Engineer, Scientific AI Engineer, Bioinformatics/TechBio Software Engineer ou Full-Stack/Backend com foco em IA aplicada (remoto Brasil ou Internacional).",
-    "avoid_or_constraints": "Evitar vagas 100% presenciais fora da minha cidade, consultorias genéricas sem produto ou requisitos obrigatórios de tecnologias que nunca usei (ex.: C++ embarcado, SAP)."
+    "domain_expertise": "Quais setores, mercados ou áreas de conhecimento você conhece bem (ex.: SaaS, saúde, finanças, e-commerce, educação, pesquisa, operações, atendimento)?",
+    "tools_and_methods": "Detalhe as ferramentas, tecnologias, linguagens, softwares ou metodologias que você realmente domina no dia a dia e qual o seu nível de prática em cada uma.",
+    "soft_skills_and_leadership": "Como você trabalha em equipe, lida com prazos, lidera iniciativas, negocia com clientes/stakeholders ou resolve problemas difíceis?",
+    "target_positioning": "Quais cargos, níveis de senioridade, faixa de atuação e modelos de trabalho (remoto Brasil, internacional, híbrido) você busca agora?",
+    "avoid_or_constraints": "O que a IA deve evitar ao filtrar vagas ou montar seu currículo (ex.: modelo 100% presencial fora da sua cidade, requisitos que você não possui, áreas sem interesse)?"
   }
 }

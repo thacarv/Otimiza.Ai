@@ -1,12 +1,13 @@
 services:
   otimiza-ai:
-    build: .
+    image: ghcr.io/thacarv/otimiza.ai:latest
     container_name: otimiza-ai
     restart: unless-stopped
     ports:
       - "${PORT:-3000}:3000"
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       - HOST=0.0.0.0
       - PORT=3000
@@ -17,3 +18,16 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./data:/app/data
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+
+  watchtower:
+    image: ghcr.io/nicholas-fedor/watchtower:latest
+    container_name: otimiza-ai-watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - WATCHTOWER_POLL_INTERVAL=300
+      - WATCHTOWER_CLEANUP=true
+      - WATCHTOWER_LABEL_ENABLE=true

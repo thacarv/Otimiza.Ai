@@ -32,14 +32,28 @@ export const EducationItemSchema = z.object({
   period: z.string().min(1),
 });
 
-export const AboutMeSchema = z.object({
-  career_story: z.string().default(""),
-  key_achievements: z.array(z.string()).default([]),
-  scientific_background: z.string().default(""),
-  tech_and_tools_context: z.string().default(""),
-  target_positioning: z.string().default(""),
-  avoid_or_constraints: z.string().default(""),
-});
+export const AboutMeSchema = z
+  .object({
+    career_story: z.string().default(""),
+    key_achievements: z.array(z.string()).default([]),
+    domain_expertise: z.string().optional(),
+    tools_and_methods: z.string().optional(),
+    soft_skills_and_leadership: z.string().default(""),
+    target_positioning: z.string().default(""),
+    avoid_or_constraints: z.string().default(""),
+    // Campos legados aceitos na leitura para compatibilidade retroativa
+    scientific_background: z.string().optional(),
+    tech_and_tools_context: z.string().optional(),
+  })
+  .transform((val) => ({
+    career_story: val.career_story,
+    key_achievements: val.key_achievements,
+    domain_expertise: val.domain_expertise?.trim() || val.scientific_background?.trim() || "",
+    tools_and_methods: val.tools_and_methods?.trim() || val.tech_and_tools_context?.trim() || "",
+    soft_skills_and_leadership: val.soft_skills_and_leadership,
+    target_positioning: val.target_positioning,
+    avoid_or_constraints: val.avoid_or_constraints,
+  }));
 
 export const MasterProfileSchema = z.object({
   name: z.string().min(1),

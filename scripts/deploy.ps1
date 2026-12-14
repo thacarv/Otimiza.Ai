@@ -1,8 +1,7 @@
 param(
     [string]$ServerHost = "192.168.0.62",
     [string]$ServerUser = $env:OTIMIZA_SSH_USER,
-    [string]$RemoteDir = "~/Otimiza.Ai",
-    [string]$Branch = "main"
+    [string]$RemoteDir = "~/Otimiza.Ai"
 )
 
 $ErrorActionPreference = "Stop"
@@ -12,13 +11,9 @@ if (-not $ServerUser) {
     exit 1
 }
 
-Write-Host "==> 1/2 Enviando commits para o Git ($Branch)..." -ForegroundColor Cyan
-git push origin $Branch
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-Write-Host "==> 2/2 Atualizando e reconstruindo container em ${ServerUser}@${ServerHost}:${RemoteDir}..." -ForegroundColor Cyan
-$remoteCmd = "cd $RemoteDir && git pull --ff-only origin $Branch && docker compose up -d --build && docker image prune -f"
+Write-Host "==> Baixando imagem mais recente do GHCR e atualizando em ${ServerUser}@${ServerHost}:${RemoteDir}..." -ForegroundColor Cyan
+$remoteCmd = "cd $RemoteDir && docker compose pull otimiza-ai && docker compose up -d otimiza-ai && docker image prune -f"
 ssh "${ServerUser}@${ServerHost}" $remoteCmd
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host "==> Deploy concluido! Acesse: http://${ServerHost}:3000/radar" -ForegroundColor Green
+Write-Host "==> Deploy concluido! Confira a porta configurada no .env de ${ServerHost}." -ForegroundColor Green

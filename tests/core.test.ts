@@ -8,7 +8,7 @@ import { JobDatabase } from "../src/db.js";
 import { stripContactForAI } from "../src/resume/adapter.js";
 import { enforceImmutableFacts } from "../src/resume/validator.js";
 import { createApp } from "../src/server.js";
-import { MasterProfile } from "../src/types.js";
+import { MasterProfile, MasterProfileSchema } from "../src/types.js";
 
 const SAMPLE_MASTER: MasterProfile = {
   name: "Thiago Teste",
@@ -57,11 +57,12 @@ const SAMPLE_MASTER: MasterProfile = {
   },
   additional_info: "Remoto",
   about_me: {
-    career_story: "Transição de biologia celular para IA.",
+    career_story: "Transição para engenharia de software e IA.",
     key_achievements: ["Reduziu latência em 40%"],
-    scientific_background: "Microscopia de fluorescência",
-    tech_and_tools_context: "Node, TS, Python, SQLite",
-    target_positioning: "TechBio AI Engineer",
+    domain_expertise: "SaaS, dados e automação",
+    tools_and_methods: "Node, TS, Python, SQLite",
+    soft_skills_and_leadership: "Comunicação técnica e liderança de entregas",
+    target_positioning: "AI Engineer",
     avoid_or_constraints: "Sem SAP",
   },
 };
@@ -93,6 +94,22 @@ describe("stripHtml (Greenhouse HTML-encoded)", () => {
 });
 
 describe("Trava determinística e privacidade", () => {
+  it("mantém retrocompatibilidade com campos legados em about_me", () => {
+    const parsed = MasterProfileSchema.parse({
+      name: "Pessoa Teste",
+      title: "Analista",
+      contact: {},
+      about_me: {
+        domain_expertise: "",
+        tools_and_methods: "",
+        scientific_background: "Biologia Molecular",
+        tech_and_tools_context: "Python e R",
+      },
+    });
+    assert.equal(parsed.about_me.domain_expertise, "Biologia Molecular");
+    assert.equal(parsed.about_me.tools_and_methods, "Python e R");
+  });
+
   it("stripContactForAI remove contact, name e projects[].github", () => {
     const safe = stripContactForAI(SAMPLE_MASTER);
     assert.equal("contact" in safe, false);
@@ -247,6 +264,11 @@ describe("SQLite JobDatabase e rotas Hono", () => {
     });
 
     const app = createApp(db);
+
+    const liveRes = await app.request("/api/live");
+    assert.equal(liveRes.status, 200);
+    const liveJson = (await liveRes.json()) as { ok: boolean };
+    assert.equal(liveJson.ok, true);
 
     // Exige Content-Type: application/json
     const badCt = await app.request("/api/triage", {

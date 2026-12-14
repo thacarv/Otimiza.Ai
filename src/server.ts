@@ -64,7 +64,11 @@ export function createApp(db: JobDatabase): Hono {
     await next();
   });
 
-  // --- API: Health & Config ---
+  // --- API: Liveness (Docker HEALTHCHECK sem chamada externa) & Health ---
+  app.get("/api/live", (c) => {
+    return c.json({ ok: true });
+  });
+
   app.get("/api/health", async (c) => {
     const ollama = await checkOllamaHealth();
     return c.json({
@@ -404,7 +408,7 @@ const isDirectRun =
 if (isDirectRun) {
   const db = new JobDatabase(config.dbPath);
   const app = createApp(db);
-  serve(
+  const server = serve(
     {
       fetch: app.fetch,
       port: config.port,
@@ -417,4 +421,22 @@ if (isDirectRun) {
       console.log(`  → Ollama Server:   ${config.ollamaBaseUrl}`);
     }
   );
+
+  let shuttingDown = false;
+  const shutdown = (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`Recebido ${signal}, encerrando servidor e fechando SQLite WAL...`);
+    server.close(() => {
+      db.close();
+      process.exit(0);
+    });
+    setTimeout(() => {
+      db.close();
+      process.exit(0);
+    }, 5000).unref();
+  };
+
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
 }

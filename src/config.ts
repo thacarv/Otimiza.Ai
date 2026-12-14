@@ -16,6 +16,12 @@ function resolveFromRoot(rawPath: string): string {
   return path.isAbsolute(rawPath) ? rawPath : path.resolve(PROJECT_ROOT, rawPath);
 }
 
+function resolveExamplePath(filename: string): string {
+  const imageExample = resolveFromRoot(`./examples/${filename}`);
+  if (fs.existsSync(imageExample)) return imageExample;
+  return resolveFromRoot(`./data/${filename}`);
+}
+
 export const config = {
   port: Number(process.env.PORT || 3000),
   host: process.env.HOST || "127.0.0.1",
@@ -23,9 +29,9 @@ export const config = {
   masterProfilePath: resolveFromRoot(
     process.env.MASTER_PROFILE_PATH || "./data/master_profile.json"
   ),
-  masterProfileExamplePath: resolveFromRoot("./data/master_profile.example.json"),
+  masterProfileExamplePath: resolveExamplePath("master_profile.example.json"),
   targetsPath: resolveFromRoot(process.env.TARGETS_PATH || "./data/targets.json"),
-  targetsExamplePath: resolveFromRoot("./data/targets.example.json"),
+  targetsExamplePath: resolveExamplePath("targets.example.json"),
   ollamaBaseUrl: (process.env.OLLAMA_BASE_URL || "http://127.0.0.1:11434").replace(/\/+$/, ""),
   ollamaTriageModel: process.env.OLLAMA_TRIAGE_MODEL || "qwen2.5:7b",
   ollamaAdaptModel: process.env.OLLAMA_ADAPT_MODEL || "deepseek-r1:14b",
