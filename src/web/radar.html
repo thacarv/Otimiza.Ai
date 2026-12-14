@@ -52,7 +52,16 @@
         <span>Passadas: <b id="statPassed" class="text-slate-300">0</b></span>
         <span>Matches: <b id="statMatchedTop" class="text-emerald-400">0</b></span>
       </div>
-      <div class="flex flex-wrap gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="filterSeniority" onchange="loadNextJob()" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs font-mono px-2.5 py-2 rounded">
+          <option value="all">Nível: Todos</option>
+          <option value="matching">Nível: Do meu perfil</option>
+          <option value="intern">Estágio / Intern</option>
+          <option value="junior">Júnior</option>
+          <option value="mid">Pleno / Mid</option>
+          <option value="senior">Sênior</option>
+          <option value="lead_staff">Lead / Staff</option>
+        </select>
         <button id="btnCollect" onclick="runCollect()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-mono px-3 py-2 rounded border border-slate-600">
           <i class="fa-solid fa-download mr-1"></i> Coletar Vagas
         </button>
@@ -75,10 +84,11 @@
       <div id="radarCard" class="hidden bg-slate-800 border border-slate-700 rounded-xl overflow-hidden shadow-xl">
         <div class="p-6 border-b border-slate-700 flex flex-wrap justify-between items-start gap-4">
           <div>
-            <div class="flex items-center gap-2 text-xs font-mono text-slate-400 mb-1">
+            <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-400 mb-1">
               <span id="jobSource" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700"></span>
               <span id="jobLocation"></span>
               <span id="jobRemote" class="px-2 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800"></span>
+              <span id="jobSeniority" class="px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800"></span>
             </div>
             <h1 id="jobTitle" class="text-2xl font-bold text-white"></h1>
             <p id="jobCompany" class="text-blue-400 font-medium"></p>
@@ -211,13 +221,23 @@
           <label class="block text-xs font-mono text-blue-300 mb-1">5. Liderança, comunicação e perfil comportamental (soft_skills_and_leadership)</label>
           <textarea id="qSoftSkills" rows="2" placeholder="Ex.: Experiência treinando colegas, interface direta com clientes/diretoria, autonomia em trabalho remoto..." class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
         </div>
+        <div>
+          <label class="block text-xs font-mono text-blue-300 mb-2">6. Níveis de senioridade desejados (target_seniorities)</label>
+          <div class="flex flex-wrap gap-3 text-xs font-mono text-slate-200 bg-slate-950 border border-slate-700 rounded p-3">
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="qSeniority" value="intern" class="rounded"> Estágio / Intern</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="qSeniority" value="junior" class="rounded"> Júnior</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="qSeniority" value="mid" class="rounded"> Pleno / Mid-level</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="qSeniority" value="senior" class="rounded"> Sênior</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="qSeniority" value="lead_staff" class="rounded"> Lead / Staff</label>
+          </div>
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-mono text-blue-300 mb-1">6. Cargos e formato desejados (target_positioning)</label>
+            <label class="block text-xs font-mono text-blue-300 mb-1">7. Cargos e formato desejados (target_positioning)</label>
             <textarea id="qTargetPos" rows="3" placeholder="Ex.: Analista Sênior, Product Manager, Tech Lead — remoto Brasil ou internacional..." class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
           </div>
           <div>
-            <label class="block text-xs font-mono text-blue-300 mb-1">7. Restrições / O que evitar (avoid_or_constraints)</label>
+            <label class="block text-xs font-mono text-blue-300 mb-1">8. Restrições / O que evitar (avoid_or_constraints)</label>
             <textarea id="qAvoid" rows="3" placeholder="Ex.: Vagas 100% presenciais fora da minha cidade, tecnologias que não domino..." class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-sm text-slate-200"></textarea>
           </div>
         </div>
@@ -315,8 +335,18 @@
       }
     }
 
+    const SENIORITY_BADGE_LABELS = {
+      intern: 'Estágio / Intern',
+      junior: 'Júnior',
+      mid: 'Pleno / Mid',
+      senior: 'Sênior',
+      lead_staff: 'Lead / Staff',
+      unspecified: 'Nível não informado',
+    };
+
     async function loadNextJob() {
-      const res = await fetch('/api/jobs/next');
+      const seniorityFilter = document.getElementById('filterSeniority')?.value || 'all';
+      const res = await fetch(`/api/jobs/next?seniority=${encodeURIComponent(seniorityFilter)}`);
       const data = await res.json();
       updateStats(data.stats);
       currentJob = data.job;
@@ -336,6 +366,8 @@
       document.getElementById('jobSource').textContent = currentJob.source;
       document.getElementById('jobLocation').textContent = currentJob.location || 'Local não informado';
       document.getElementById('jobRemote').textContent = currentJob.remote_policy;
+      document.getElementById('jobSeniority').textContent =
+        SENIORITY_BADGE_LABELS[currentJob.triage_seniority] || 'Nível não informado';
       document.getElementById('jobTitle').textContent = currentJob.title;
       document.getElementById('jobCompany').textContent = currentJob.company;
       document.getElementById('jobDescription').textContent = currentJob.description;
@@ -552,6 +584,10 @@
       document.getElementById('qDomainExpertise').value = a.domain_expertise || a.scientific_background || '';
       document.getElementById('qToolsMethods').value = a.tools_and_methods || a.tech_and_tools_context || '';
       document.getElementById('qSoftSkills').value = a.soft_skills_and_leadership || '';
+      const selectedSeniorities = new Set(a.target_seniorities || []);
+      document.querySelectorAll('input[name="qSeniority"]').forEach((cb) => {
+        cb.checked = selectedSeniorities.has(cb.value);
+      });
       document.getElementById('qTargetPos').value = a.target_positioning || '';
       document.getElementById('qAvoid').value = a.avoid_or_constraints || '';
       document.getElementById('rawProfileJson').value = JSON.stringify(currentProfile, null, 2);
@@ -559,6 +595,9 @@
 
     async function saveAboutMe() {
       if (!currentProfile) await loadProfile();
+      const targetSeniorities = Array.from(
+        document.querySelectorAll('input[name="qSeniority"]:checked')
+      ).map((cb) => cb.value);
       const updated = {
         ...currentProfile,
         about_me: {
@@ -567,6 +606,7 @@
           domain_expertise: document.getElementById('qDomainExpertise').value.trim(),
           tools_and_methods: document.getElementById('qToolsMethods').value.trim(),
           soft_skills_and_leadership: document.getElementById('qSoftSkills').value.trim(),
+          target_seniorities: targetSeniorities,
           target_positioning: document.getElementById('qTargetPos').value.trim(),
           avoid_or_constraints: document.getElementById('qAvoid').value.trim(),
         },

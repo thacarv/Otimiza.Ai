@@ -60,6 +60,7 @@
     "domain_expertise": "Quais setores, mercados ou áreas de conhecimento você conhece bem (ex.: SaaS, saúde, finanças, e-commerce, educação, pesquisa, operações, atendimento)?",
     "tools_and_methods": "Detalhe as ferramentas, tecnologias, linguagens, softwares ou metodologias que você realmente domina no dia a dia e qual o seu nível de prática em cada uma.",
     "soft_skills_and_leadership": "Como você trabalha em equipe, lida com prazos, lidera iniciativas, negocia com clientes/stakeholders ou resolve problemas difíceis?",
+    "target_seniorities": ["junior", "mid", "senior"],
     "target_positioning": "Quais cargos, níveis de senioridade, faixa de atuação e modelos de trabalho (remoto Brasil, internacional, híbrido) você busca agora?",
     "avoid_or_constraints": "O que a IA deve evitar ao filtrar vagas ou montar seu currículo (ex.: modelo 100% presencial fora da sua cidade, requisitos que você não possui, áreas sem interesse)?"
   }

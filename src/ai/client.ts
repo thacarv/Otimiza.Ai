@@ -7,6 +7,7 @@ export interface ChatJsonRequest {
   systemPrompt: string;
   userPrompt: string;
   temperature?: number;
+  numCtx?: number;
 }
 
 /**
@@ -48,6 +49,7 @@ async function callOllamaJson(req: ChatJsonRequest): Promise<unknown> {
     ],
     options: {
       temperature: req.temperature ?? 0.2,
+      num_ctx: req.numCtx ?? config.ollamaNumCtx,
     },
   };
 

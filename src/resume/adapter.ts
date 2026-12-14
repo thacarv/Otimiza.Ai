@@ -34,6 +34,22 @@ export async function adaptResumeForJob(params: {
   const model = provider === "gemini" ? config.geminiModel : config.ollamaAdaptModel;
 
   const safeProfile = stripContactForAI(profile);
+  // Envia apenas os blocos relevantes para adaptação (education e languages são travados localmente)
+  const {
+    education: _edu,
+    languages: _lang,
+    about_me: {
+      target_seniorities: _sen,
+      target_positioning: _pos,
+      avoid_or_constraints: _avoid,
+      ...aboutForResume
+    },
+    ...coreForResume
+  } = safeProfile;
+  const compactPayload = {
+    ...coreForResume,
+    about_me: aboutForResume,
+  };
   const langLabel = language === "en" ? "Inglês (USA/Internacional)" : "Português (Brasil)";
 
   const systemPrompt = `Você é um especialista sênior em recrutamento tech e otimização de currículos para ATS.
@@ -57,13 +73,13 @@ REGRAS INEGOCIÁVEIS:
 
   const userPrompt = [
     "=== PERFIL BASE E DOSSIÊ (SEM DADOS PESSOAIS) ===",
-    JSON.stringify(safeProfile, null, 2),
+    JSON.stringify(compactPayload),
     "",
     "=== VAGA ALVO ===",
     `Empresa: ${job.company}`,
     `Título: ${job.title}`,
     `Localização: ${job.location} (${job.remote_policy})`,
-    `Descrição:\n${job.description.slice(0, 7000)}`,
+    `Descrição:\n${job.description.slice(0, 5500)}`,
   ].join("\n");
 
   const raw = await generateJson({

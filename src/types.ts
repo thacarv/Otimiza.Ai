@@ -32,6 +32,25 @@ export const EducationItemSchema = z.object({
   period: z.string().min(1),
 });
 
+export const SeniorityLevelSchema = z.enum([
+  "intern",
+  "junior",
+  "mid",
+  "senior",
+  "lead_staff",
+  "unspecified",
+]);
+
+export type SeniorityLevel = z.infer<typeof SeniorityLevelSchema>;
+
+export const TARGET_SENIORITY_OPTIONS = [
+  "intern",
+  "junior",
+  "mid",
+  "senior",
+  "lead_staff",
+] as const;
+
 export const AboutMeSchema = z
   .object({
     career_story: z.string().default(""),
@@ -39,6 +58,7 @@ export const AboutMeSchema = z
     domain_expertise: z.string().optional(),
     tools_and_methods: z.string().optional(),
     soft_skills_and_leadership: z.string().default(""),
+    target_seniorities: z.array(z.enum(TARGET_SENIORITY_OPTIONS)).default([]),
     target_positioning: z.string().default(""),
     avoid_or_constraints: z.string().default(""),
     // Campos legados aceitos na leitura para compatibilidade retroativa
@@ -51,6 +71,7 @@ export const AboutMeSchema = z
     domain_expertise: val.domain_expertise?.trim() || val.scientific_background?.trim() || "",
     tools_and_methods: val.tools_and_methods?.trim() || val.tech_and_tools_context?.trim() || "",
     soft_skills_and_leadership: val.soft_skills_and_leadership,
+    target_seniorities: val.target_seniorities,
     target_positioning: val.target_positioning,
     avoid_or_constraints: val.avoid_or_constraints,
   }));
@@ -114,9 +135,39 @@ export interface NormalizedJob {
 
 export type JobStatus = "pending" | "triaged" | "passed" | "matched" | "applied";
 
+const SENIORITY_SYNONYMS: Record<string, SeniorityLevel> = {
+  estagio: "intern",
+  estágio: "intern",
+  intern: "intern",
+  internship: "intern",
+  jr: "junior",
+  junior: "junior",
+  júnior: "junior",
+  pleno: "mid",
+  mid: "mid",
+  "mid-level": "mid",
+  sr: "senior",
+  senior: "senior",
+  sênior: "senior",
+  lead: "lead_staff",
+  staff: "lead_staff",
+  principal: "lead_staff",
+  lead_staff: "lead_staff",
+  unspecified: "unspecified",
+};
+
+const NormalizedSenioritySchema = z
+  .preprocess((val) => {
+    if (typeof val !== "string") return "unspecified";
+    const key = val.trim().toLowerCase();
+    return SENIORITY_SYNONYMS[key] ?? key;
+  }, SeniorityLevelSchema)
+  .catch("unspecified");
+
 export const TriageResultSchema = z.object({
   score: z.number().min(0).max(100),
   language: z.enum(["pt", "en"]).default("en"),
+  seniority: NormalizedSenioritySchema,
   summary_pt: z.string().default(""),
   matched_skills: z.array(z.string()).default([]),
   gaps: z.array(z.string()).default([]),

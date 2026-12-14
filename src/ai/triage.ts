@@ -3,6 +3,14 @@ import { JobRow } from "../db.js";
 import { MasterProfile, TriageResult, TriageResultSchema } from "../types.js";
 import { generateJson } from "./client.js";
 
+const SENIORITY_LABELS: Record<string, string> = {
+  intern: "Estágio / Intern",
+  junior: "Júnior",
+  mid: "Pleno / Mid-level",
+  senior: "Sênior",
+  lead_staff: "Lead / Staff / Principal",
+};
+
 function buildCompactProfileForTriage(profile: MasterProfile): string {
   const skills = Object.entries(profile.technical_skills)
     .map(([cat, list]) => `${cat}: ${list.join(", ")}`)
@@ -10,6 +18,9 @@ function buildCompactProfileForTriage(profile: MasterProfile): string {
 
   const edu = profile.education.map((e) => `${e.degree} (${e.institution})`).join("; ");
   const roles = profile.experience.map((e) => `${e.role} @ ${e.company}`).join("; ");
+  const seniorities = (profile.about_me.target_seniorities || [])
+    .map((s) => SENIORITY_LABELS[s] || s)
+    .join(", ");
 
   return [
     `Título: ${profile.title}`,
@@ -24,6 +35,7 @@ function buildCompactProfileForTriage(profile: MasterProfile): string {
     profile.about_me.tools_and_methods
       ? `Ferramentas e métodos: ${profile.about_me.tools_and_methods}`
       : "",
+    seniorities ? `Senioridades desejadas: ${seniorities}` : "",
     profile.about_me.target_positioning
       ? `Posicionamento desejado: ${profile.about_me.target_positioning}`
       : "",
@@ -42,11 +54,13 @@ Regras:
 1. Retorne APENAS um objeto JSON válido com as chaves exatas:
    - "score": número inteiro de 0 a 100
    - "language": "pt" se a vaga estiver em português, ou "en" se estiver em inglês/outro idioma internacional
+   - "seniority": nível exigido pela vaga, usando EXATAMENTE um destes valores:
+     "intern" (estágio), "junior", "mid" (pleno), "senior", "lead_staff" (staff/principal/tech lead/manager) ou "unspecified" (quando não ficar claro)
    - "summary_pt": resumo objetivo da vaga em português (2 a 3 frases curtas)
    - "matched_skills": lista curta (máx. 6 itens) de requisitos da vaga que o candidato atende
    - "gaps": lista curta (máx. 6 itens) de requisitos ou lacunas que o candidato NÃO possui ou precisa destacar
    - "reasoning_pt": justificativa curta (1 frase) para a nota atribuída
-2. Seja rigoroso e realista: penalize vagas que exigem tecnologias que o candidato não possui ou violações das restrições listadas.
+2. Seja rigoroso e realista: penalize vagas que exigem tecnologias que o candidato não possui, violações das restrições listadas ou senioridade muito incompatível com as "Senioridades desejadas" (quando informadas).
 3. Nunca invente informações fora do texto fornecido.`;
 
 export async function triageJob(job: JobRow, profile: MasterProfile): Promise<TriageResult> {

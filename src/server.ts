@@ -19,6 +19,7 @@ import {
 } from "./config.js";
 import { JobDatabase } from "./db.js";
 import { adaptResumeForJob } from "./resume/adapter.js";
+import { SeniorityLevel, SeniorityLevelSchema } from "./types.js";
 
 function parseJsonArraySafe(raw: string | null): string[] {
   if (!raw) return [];
@@ -144,7 +145,29 @@ export function createApp(db: JobDatabase): Hono {
 
   // --- API: Próxima vaga na fila Tinder ---
   app.get("/api/jobs/next", (c) => {
-    const job = db.getNextCard();
+    const rawSeniority = (c.req.query("seniority") || "all").trim();
+    let filterSeniorities: SeniorityLevel[] | undefined;
+
+    if (rawSeniority && rawSeniority !== "all") {
+      if (rawSeniority === "matching") {
+        const profile = loadMasterProfile();
+        if (profile.about_me.target_seniorities.length > 0) {
+          filterSeniorities = profile.about_me.target_seniorities;
+        }
+      } else {
+        const parts = rawSeniority
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const parsed = z.array(SeniorityLevelSchema).min(1).safeParse(parts);
+        if (!parsed.success) {
+          return c.json({ ok: false, error: "Filtro de senioridade inválido." }, 400);
+        }
+        filterSeniorities = parsed.data;
+      }
+    }
+
+    const job = db.getNextCard(filterSeniorities);
     if (!job) {
       return c.json({ ok: true, job: null, stats: db.getStats() });
     }

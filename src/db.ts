@@ -8,6 +8,7 @@ import {
   NormalizedJob,
   ResumeLanguage,
   ResumeV1Output,
+  SeniorityLevel,
   TriageResult,
 } from "./types.js";
 
@@ -26,6 +27,7 @@ export interface JobRow {
   status: JobStatus;
   triage_score: number | null;
   triage_language: ResumeLanguage | null;
+  triage_seniority: SeniorityLevel | null;
   triage_summary_pt: string | null;
   triage_matched_skills: string | null;
   triage_gaps: string | null;
@@ -93,6 +95,7 @@ export class JobDatabase {
         status TEXT NOT NULL DEFAULT 'pending',
         triage_score INTEGER,
         triage_language TEXT,
+        triage_seniority TEXT,
         triage_summary_pt TEXT,
         triage_matched_skills TEXT,
         triage_gaps TEXT,
@@ -124,6 +127,13 @@ export class JobDatabase {
       CREATE INDEX IF NOT EXISTS idx_jobs_status_score ON jobs(status, triage_score DESC);
       CREATE INDEX IF NOT EXISTS idx_resumes_job_id ON resumes(job_id);
     `);
+
+    const cols = this.db.prepare("PRAGMA table_info(jobs)").all() as unknown as Array<{
+      name: string;
+    }>;
+    if (!cols.some((c) => c.name === "triage_seniority")) {
+      this.db.exec("ALTER TABLE jobs ADD COLUMN triage_seniority TEXT;");
+    }
   }
 
   private runInTransaction<T>(fn: () => T): T {
@@ -185,6 +195,7 @@ export class JobDatabase {
         SET status = 'triaged',
             triage_score = ?,
             triage_language = ?,
+            triage_seniority = ?,
             triage_summary_pt = ?,
             triage_matched_skills = ?,
             triage_gaps = ?,
@@ -195,6 +206,7 @@ export class JobDatabase {
       .run(
         Math.round(result.score),
         result.language,
+        result.seniority,
         result.summary_pt,
         JSON.stringify(result.matched_skills),
         JSON.stringify(result.gaps),
@@ -203,7 +215,23 @@ export class JobDatabase {
       );
   }
 
-  getNextCard(): JobRow | null {
+  getNextCard(seniorities?: SeniorityLevel[]): JobRow | null {
+    if (seniorities && seniorities.length > 0) {
+      const placeholders = seniorities.map(() => "?").join(", ");
+      const row = this.db
+        .prepare(`
+          SELECT * FROM jobs
+          WHERE status = 'triaged'
+            AND COALESCE(triage_seniority, 'unspecified') IN (${placeholders})
+          ORDER BY
+            COALESCE(triage_score, -1) DESC,
+            created_at DESC
+          LIMIT 1
+        `)
+        .get(...seniorities) as unknown as JobRow | undefined;
+      return row ?? null;
+    }
+
     const row = this.db
       .prepare(`
         SELECT * FROM jobs

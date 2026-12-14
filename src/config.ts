@@ -35,6 +35,7 @@ export const config = {
   ollamaBaseUrl: (process.env.OLLAMA_BASE_URL || "http://127.0.0.1:11434").replace(/\/+$/, ""),
   ollamaTriageModel: process.env.OLLAMA_TRIAGE_MODEL || "qwen2.5:7b",
   ollamaAdaptModel: process.env.OLLAMA_ADAPT_MODEL || "deepseek-r1:14b",
+  ollamaNumCtx: Number(process.env.OLLAMA_NUM_CTX || 12288),
   ollamaTimeoutMs: Number(process.env.OLLAMA_TIMEOUT_MS || 180000),
   geminiApiKey: (process.env.GEMINI_API_KEY || "").trim(),
   geminiModel: process.env.GEMINI_MODEL || "gemini-2.5-flash",

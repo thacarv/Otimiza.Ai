@@ -8,7 +8,7 @@ import { JobDatabase } from "../src/db.js";
 import { stripContactForAI } from "../src/resume/adapter.js";
 import { enforceImmutableFacts } from "../src/resume/validator.js";
 import { createApp } from "../src/server.js";
-import { MasterProfile, MasterProfileSchema } from "../src/types.js";
+import { MasterProfile, MasterProfileSchema, TriageResultSchema } from "../src/types.js";
 
 const SAMPLE_MASTER: MasterProfile = {
   name: "Thiago Teste",
@@ -62,6 +62,7 @@ const SAMPLE_MASTER: MasterProfile = {
     domain_expertise: "SaaS, dados e automação",
     tools_and_methods: "Node, TS, Python, SQLite",
     soft_skills_and_leadership: "Comunicação técnica e liderança de entregas",
+    target_seniorities: ["mid", "senior"],
     target_positioning: "AI Engineer",
     avoid_or_constraints: "Sem SAP",
   },
@@ -108,6 +109,21 @@ describe("Trava determinística e privacidade", () => {
     });
     assert.equal(parsed.about_me.domain_expertise, "Biologia Molecular");
     assert.equal(parsed.about_me.tools_and_methods, "Python e R");
+  });
+
+  it("normaliza senioridade variada ou inválida no TriageResultSchema", () => {
+    assert.equal(
+      TriageResultSchema.parse({ score: 80, seniority: "Senior" }).seniority,
+      "senior"
+    );
+    assert.equal(
+      TriageResultSchema.parse({ score: 80, seniority: "Pleno" }).seniority,
+      "mid"
+    );
+    assert.equal(
+      TriageResultSchema.parse({ score: 80, seniority: null }).seniority,
+      "unspecified"
+    );
   });
 
   it("stripContactForAI remove contact, name e projects[].github", () => {
@@ -257,6 +273,7 @@ describe("SQLite JobDatabase e rotas Hono", () => {
     db.saveTriageResult(r1.id, {
       score: 91,
       language: "en",
+      seniority: "senior",
       summary_pt: "Ótima vaga TechBio.",
       matched_skills: ["Python", "LLMs"],
       gaps: ["Kubernetes"],
@@ -269,6 +286,23 @@ describe("SQLite JobDatabase e rotas Hono", () => {
     assert.equal(liveRes.status, 200);
     const liveJson = (await liveRes.json()) as { ok: boolean };
     assert.equal(liveJson.ok, true);
+
+    // Filtro de senioridade no /api/jobs/next
+    const seniorRes = await app.request("/api/jobs/next?seniority=senior");
+    assert.equal(seniorRes.status, 200);
+    const seniorJson = (await seniorRes.json()) as {
+      job: { id: number; triage_seniority: string } | null;
+    };
+    assert.equal(seniorJson.job?.id, r1.id);
+    assert.equal(seniorJson.job?.triage_seniority, "senior");
+
+    const juniorRes = await app.request("/api/jobs/next?seniority=junior");
+    assert.equal(juniorRes.status, 200);
+    const juniorJson = (await juniorRes.json()) as { job: unknown };
+    assert.equal(juniorJson.job, null);
+
+    const invalidSenRes = await app.request("/api/jobs/next?seniority=wizard");
+    assert.equal(invalidSenRes.status, 400);
 
     // Exige Content-Type: application/json
     const badCt = await app.request("/api/triage", {
