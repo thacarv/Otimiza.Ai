@@ -407,6 +407,21 @@ describe("SQLite JobDatabase e rotas Hono", () => {
     assert.equal(clearJson.stats.pending, 0);
     assert.equal(clearJson.stats.passed, 1);
 
+    const triageStatusRes = await app.request("/api/triage/status");
+    assert.equal(triageStatusRes.status, 200);
+    const triageStatusJson = (await triageStatusRes.json()) as {
+      ok: boolean;
+      state: { running: boolean };
+    };
+    assert.equal(triageStatusJson.state.running, false);
+
+    const badStartRes = await app.request("/api/triage/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ limit: 9999 }),
+    });
+    assert.equal(badStartRes.status, 400);
+
     db.close();
   });
 });

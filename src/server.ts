@@ -19,7 +19,7 @@ import {
 } from "./config.js";
 import { JobDatabase } from "./db.js";
 import { adaptResumeForJob } from "./resume/adapter.js";
-import { SeniorityLevel, SeniorityLevelSchema } from "./types.js";
+import { AIProvider, SeniorityLevel, SeniorityLevelSchema } from "./types.js";
 
 function parseJsonArraySafe(raw: string | null): string[] {
   if (!raw) return [];
@@ -111,15 +111,126 @@ export function createApp(db: JobDatabase): Hono {
     return c.json({ ok: true, removed, stats: db.getStats() });
   });
 
-  // --- API: Triagem em lote via Ollama ---
-  app.post("/api/triage", async (c) => {
+  const triageState: {
+    running: boolean;
+    stop_requested: boolean;
+    provider: AIProvider;
+    total: number;
+    processed: number;
+    errors: number;
+    started_at: string | null;
+    finished_at: string | null;
+    last_error: string | null;
+  } = {
+    running: false,
+    stop_requested: false,
+    provider: "ollama",
+    total: 0,
+    processed: 0,
+    errors: 0,
+    started_at: null,
+    finished_at: null,
+    last_error: null,
+  };
+
+  async function runTriageBatch(limit: number, provider: AIProvider) {
+    const profile = loadMasterProfile();
+    const pending = db.getPendingForTriage(limit);
+
+    triageState.running = true;
+    triageState.stop_requested = false;
+    triageState.provider = provider;
+    triageState.total = pending.length;
+    triageState.processed = 0;
+    triageState.errors = 0;
+    triageState.started_at = new Date().toISOString();
+    triageState.finished_at = null;
+    triageState.last_error = null;
+
+    const concurrency = provider === "gemini" ? 5 : 1;
+
+    try {
+      for (let i = 0; i < pending.length; i += concurrency) {
+        if (triageState.stop_requested) break;
+        const chunk = pending.slice(i, i + concurrency);
+        await Promise.all(
+          chunk.map(async (job) => {
+            if (triageState.stop_requested) return;
+            try {
+              const triaged = await triageJob(job, profile, provider);
+              db.saveTriageResult(job.id, triaged);
+            } catch (err) {
+              triageState.errors += 1;
+              triageState.last_error = err instanceof Error ? err.message : String(err);
+            } finally {
+              triageState.processed += 1;
+            }
+          })
+        );
+      }
+    } finally {
+      triageState.running = false;
+      triageState.finished_at = new Date().toISOString();
+    }
+  }
+
+  // --- API: Triagem em lote (síncrona ou background) ---
+  app.get("/api/triage/status", (c) => {
+    return c.json({ ok: true, state: triageState, stats: db.getStats() });
+  });
+
+  app.post("/api/triage/stop", (c) => {
+    if (triageState.running) {
+      triageState.stop_requested = true;
+    }
+    return c.json({ ok: true, state: triageState, stats: db.getStats() });
+  });
+
+  app.post("/api/triage/start", async (c) => {
+    if (triageState.running) {
+      return c.json({ ok: false, error: "Já existe uma triagem em andamento." }, 409);
+    }
     const rawBody = await c.req.json().catch(() => ({}));
     const parsedBody = z
-      .object({ limit: z.coerce.number().int().min(1).max(50).default(10) })
+      .object({
+        limit: z.coerce.number().int().min(1).max(500).default(25),
+        provider: z.enum(["ollama", "gemini"]).default("ollama"),
+      })
       .safeParse(rawBody);
 
     if (!parsedBody.success) {
-      return c.json({ ok: false, error: "Parâmetro 'limit' inválido (esperado 1..50)." }, 400);
+      return c.json({ ok: false, error: "Parâmetros inválidos para triagem." }, 400);
+    }
+
+    if (parsedBody.data.provider === "gemini" && !config.geminiApiKey) {
+      return c.json({ ok: false, error: "GEMINI_API_KEY não configurada no .env." }, 400);
+    }
+
+    try {
+      // Valida perfil antes de disparar em background
+      loadMasterProfile();
+    } catch (err) {
+      return c.json(
+        { ok: false, error: err instanceof Error ? err.message : String(err) },
+        500
+      );
+    }
+
+    void runTriageBatch(parsedBody.data.limit, parsedBody.data.provider);
+    return c.json({ ok: true, started: true, state: triageState, stats: db.getStats() }, 202);
+  });
+
+  app.post("/api/triage", async (c) => {
+    const rawBody = await c.req.json().catch(() => ({}));
+    const parsedBody = z
+      .object({
+        limit: z.coerce.number().int().min(1).max(500).default(10),
+        provider: z.enum(["ollama", "gemini"]).default("ollama"),
+      })
+      .safeParse(rawBody);
+
+    if (!parsedBody.success) {
+      return c.json({ ok: false, error: "Parâmetro 'limit' inválido (esperado 1..500)." }, 400);
     }
 
     try {
@@ -129,7 +240,7 @@ export function createApp(db: JobDatabase): Hono {
       const results: Array<{ job_id: number; title: string; score?: number; error?: string }> = [];
       for (const job of pending) {
         try {
-          const triaged = await triageJob(job, profile);
+          const triaged = await triageJob(job, profile, parsedBody.data.provider);
           db.saveTriageResult(job.id, triaged);
           results.push({ job_id: job.id, title: job.title, score: triaged.score });
         } catch (err) {

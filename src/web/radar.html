@@ -72,9 +72,24 @@
         <button id="btnCollect" onclick="runCollect()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-mono px-3 py-2 rounded border border-slate-600">
           <i class="fa-solid fa-download mr-1"></i> Coletar Vagas
         </button>
-        <button id="btnTriage" onclick="runTriage()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-mono px-3 py-2 rounded">
-          <i class="fa-solid fa-brain mr-1"></i> Triar Lote (Ollama)
-        </button>
+        <div class="flex items-center gap-1 bg-slate-900 border border-slate-700 rounded p-0.5">
+          <select id="triageProvider" class="bg-transparent text-slate-200 text-xs font-mono px-2 py-1.5 outline-none">
+            <option value="ollama">Ollama</option>
+            <option value="gemini" id="optTriageGemini">Gemini</option>
+          </select>
+          <select id="triageLimit" class="bg-transparent text-slate-200 text-xs font-mono px-1.5 py-1.5 border-l border-slate-700 outline-none">
+            <option value="10">10</option>
+            <option value="25" selected>25</option>
+            <option value="50">50</option>
+            <option value="500">Todas</option>
+          </select>
+          <button id="btnTriage" onclick="runTriage()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-mono px-3 py-1.5 rounded">
+            <i class="fa-solid fa-brain mr-1"></i> Triar
+          </button>
+          <button id="btnStopTriage" onclick="stopTriage()" class="hidden bg-red-700 hover:bg-red-600 text-white text-xs font-mono px-3 py-1.5 rounded">
+            <i class="fa-solid fa-stop mr-1"></i> <span id="triageProgressText">Parar</span>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -380,6 +395,12 @@
       optGemini.disabled = !geminiConfigured;
       optGemini.textContent = geminiConfigured ? 'Gemini API (BYOK)' : 'Gemini API (sem chave no .env)';
 
+      const optTriageGemini = document.getElementById('optTriageGemini');
+      if (optTriageGemini) {
+        optTriageGemini.disabled = !geminiConfigured;
+        optTriageGemini.textContent = geminiConfigured ? 'Gemini Flash' : 'Gemini (sem chave)';
+      }
+
       const chkGoogle = document.getElementById('chkGoogleJobs');
       if (chkGoogle) {
         chkGoogle.disabled = !serpapiConfigured;
@@ -508,27 +529,85 @@
       }
     }
 
-    async function runTriage() {
-      const btn = document.getElementById('btnTriage');
-      btn.disabled = true;
-      showToast('Rodando triagem via Ollama (pode levar alguns segundos por vaga)...');
+    let triagePollTimer = null;
+
+    function setTriageRunningUi(running, state) {
+      const btnTriage = document.getElementById('btnTriage');
+      const btnStop = document.getElementById('btnStopTriage');
+      const prog = document.getElementById('triageProgressText');
+      if (running) {
+        btnTriage.classList.add('hidden');
+        btnStop.classList.remove('hidden');
+        if (state && prog) {
+          prog.textContent = `Parar (${state.processed}/${state.total})`;
+        }
+      } else {
+        btnTriage.classList.remove('hidden');
+        btnStop.classList.add('hidden');
+      }
+    }
+
+    async function pollTriageStatus(initialCheck = false) {
       try {
-        const res = await fetch('/api/triage', {
+        const res = await fetch('/api/triage/status');
+        const data = await res.json();
+        if (!data.ok) return;
+        updateStats(data.stats);
+        const st = data.state;
+
+        if (st.running) {
+          setTriageRunningUi(true, st);
+          if (!triagePollTimer) {
+            triagePollTimer = setInterval(() => pollTriageStatus(false), 2000);
+          }
+          if (!initialCheck) {
+            showToast(`Triagem em andamento (${st.provider}): ${st.processed}/${st.total} processadas (${st.errors} erro(s))...`);
+          }
+        } else {
+          setTriageRunningUi(false, st);
+          if (triagePollTimer) {
+            clearInterval(triagePollTimer);
+            triagePollTimer = null;
+            showToast(
+              `Triagem finalizada (${st.provider}): ${st.processed}/${st.total} processadas (${st.errors} erro(s)).`,
+              st.errors ? 'info' : 'success'
+            );
+            await loadNextJob();
+          }
+        }
+      } catch {
+        // Ignora erro transitório de polling
+      }
+    }
+
+    async function runTriage() {
+      const provider = document.getElementById('triageProvider')?.value || 'ollama';
+      const limit = Number(document.getElementById('triageLimit')?.value || 25);
+      showToast(`Iniciando triagem de até ${limit} vagas via ${provider}...`);
+      try {
+        const res = await fetch('/api/triage/start', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ limit: 10 }),
+          body: JSON.stringify({ limit, provider }),
         });
         const data = await res.json();
-        if (!data.ok) throw new Error(data.error);
-        updateStats(data.stats);
-        const errs = data.results.filter(r => r.error).length;
-        showToast(`Triagem finalizada: ${data.processed} vagas processadas (${errs} erro(s)).`, errs ? 'info' : 'success');
-        await loadNextJob();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        setTriageRunningUi(true, data.state);
+        if (!triagePollTimer) {
+          triagePollTimer = setInterval(() => pollTriageStatus(false), 2000);
+        }
       } catch (err) {
-        showToast(`Erro na triagem: ${err.message}`, 'error');
-      } finally {
-        btn.disabled = false;
+        showToast(`Erro ao iniciar triagem: ${err.message}`, 'error');
       }
+    }
+
+    async function stopTriage() {
+      await fetch('/api/triage/stop', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      showToast('Parando triagem após a vaga atual...', 'info');
     }
 
     async function passCurrentJob() {
@@ -828,6 +907,7 @@
 
     loadHealth();
     loadNextJob();
+    pollTriageStatus(true);
   </script>
 </body>
 </html>

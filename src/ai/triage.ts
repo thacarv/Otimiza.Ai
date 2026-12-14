@@ -1,6 +1,6 @@
 import { config } from "../config.js";
 import { JobRow } from "../db.js";
-import { MasterProfile, TriageResult, TriageResultSchema } from "../types.js";
+import { AIProvider, MasterProfile, TriageResult, TriageResultSchema } from "../types.js";
 import { generateJson } from "./client.js";
 
 const SENIORITY_LABELS: Record<string, string> = {
@@ -66,22 +66,29 @@ Regras:
    - Penalize vagas que exigem tecnologias obrigatórias que o candidato não possui, violações das restrições listadas ou senioridade incompatível com as "Senioridades desejadas" (quando informadas).
 3. Nunca invente informações fora do texto fornecido.`;
 
-export async function triageJob(job: JobRow, profile: MasterProfile): Promise<TriageResult> {
+export async function triageJob(
+  job: JobRow,
+  profile: MasterProfile,
+  provider: AIProvider = "ollama"
+): Promise<TriageResult> {
   const profileSummary = buildCompactProfileForTriage(profile);
   const jobText = [
     `Empresa: ${job.company}`,
     `Título: ${job.title}`,
     `Localização: ${job.location} (${job.remote_policy})`,
     `Fonte: ${job.source}`,
-    `Descrição:\n${job.description.slice(0, 6000)}`,
+    `Descrição:\n${job.description.slice(0, 4500)}`,
   ].join("\n");
 
+  const model = provider === "gemini" ? config.geminiModel : config.ollamaTriageModel;
+
   const raw = await generateJson({
-    provider: "ollama",
-    model: config.ollamaTriageModel,
+    provider,
+    model,
     systemPrompt: TRIAGE_SYSTEM_PROMPT,
     userPrompt: `=== PERFIL DO CANDIDATO ===\n${profileSummary}\n\n=== VAGA ===\n${jobText}`,
     temperature: 0.1,
+    numCtx: 4096,
   });
 
   return TriageResultSchema.parse(raw);
